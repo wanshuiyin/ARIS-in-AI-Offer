@@ -122,7 +122,17 @@ html body:has(.lang-toggle.standalone) :is(.layout,.main){min-width:0}
 html body:has(.lang-toggle.standalone)>small:first-of-type{padding-right:82px;display:inline-block}
 html body:has(.lang-toggle.standalone) header>.label{padding-right:82px}
 </style><style>.backlinks{display:flex;gap:12px;margin:0 0 14px;font:600 13px/1.6 system-ui;color:#23655d}.backlinks a{color:inherit;text-decoration:none}.backlinks a:hover{text-decoration:underline}
-html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script></head><body><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div><small>DATA　 /　 04</small><h1>AutoData · 网页采集｜让大模型研究采集规则，再让程序批量执行</h1><nav><a href="#数据采集的工作单位">数据采集的工作单位</a><a href="#为什么定向通信会影响成本">为什么定向通信会影响成本</a><a href="#实验测到了哪一步">实验测到了哪一步</a></nav><h2 id="数据采集的工作单位">数据采集的工作单位</h2>
+html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script><style>
+html.opening body{visibility:hidden}
+html.opening::before{content:"";position:fixed;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#23655d 35%,#dedcd2 35%);background-size:180% 100%;animation:reading 1s ease-in-out alternate infinite}
+@keyframes reading{to{background-position:100% 0}}
+@media(prefers-reduced-motion:reduce){html.opening::before{animation:none}}
+</style>
+<script>
+document.documentElement.classList.add('opening');
+document.addEventListener('DOMContentLoaded',()=>document.documentElement.classList.remove('opening'),{once:true});
+</script>
+</head><body><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div><small>DATA　 /　 04</small><h1>AutoData · 网页采集｜让大模型研究采集规则，再让程序批量执行</h1><nav><a href="#数据采集的工作单位">数据采集的工作单位</a><a href="#为什么定向通信会影响成本">为什么定向通信会影响成本</a><a href="#实验测到了哪一步">实验测到了哪一步</a></nav><h2 id="数据采集的工作单位">数据采集的工作单位</h2>
 <p>这项工作把自然语言需求转成结构化数据集。研究组先找来源、理解字段与翻页或接口规则，开发组再写程序、调试并检查结果，manager 安排执行。八种角色承担不同职责，论文描述的顺序调度不能理解成八路并行。可继承的产物是来源知识和可执行采集程序，模型参数没有在任务中训练。</p>
 <h2 id="为什么定向通信会影响成本">为什么定向通信会影响成本</h2>
 <p>OHCache 把消息交给明确的接收者，用结构化格式传递发现，把 HTML 等大文件留在本地，仅广播 cache ID。它让需要某个文件的角色按需读取，减少全部聊天历史和网页正文的反复输入。图 3 的关键对照删除整个 OHCache 后改用广播和内嵌产物，质量下降且成本上升。单独去缓存主要增加成本，说明文件外置和消息结构各有不同作用。</p>

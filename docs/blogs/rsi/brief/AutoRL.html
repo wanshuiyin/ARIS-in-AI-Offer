@@ -122,7 +122,17 @@ html body:has(.lang-toggle.standalone) :is(.layout,.main){min-width:0}
 html body:has(.lang-toggle.standalone)>small:first-of-type{padding-right:82px;display:inline-block}
 html body:has(.lang-toggle.standalone) header>.label{padding-right:82px}
 </style><style>.backlinks{display:flex;gap:12px;margin:0 0 14px;font:600 13px/1.6 system-ui;color:#23655d}.backlinks a{color:inherit;text-decoration:none}.backlinks a:hover{text-decoration:underline}
-html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script></head><body><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div><small>TRAINING　 /　 08</small><h1>AutoRL｜在线干预什么时候生效</h1><nav><a href="#研究与训练并行">研究与训练并行</a><a href="#回滚怎样消耗训练预算">回滚怎样消耗训练预算</a><a href="#研究动作集中在哪里">研究动作集中在哪里</a></nav><h2 id="研究与训练并行">研究与训练并行</h2>
+html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script><style>
+html.opening body{visibility:hidden}
+html.opening::before{content:"";position:fixed;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#23655d 35%,#dedcd2 35%);background-size:180% 100%;animation:reading 1s ease-in-out alternate infinite}
+@keyframes reading{to{background-position:100% 0}}
+@media(prefers-reduced-motion:reduce){html.opening::before{animation:none}}
+</style>
+<script>
+document.documentElement.classList.add('opening');
+document.addEventListener('DOMContentLoaded',()=>document.documentElement.classList.remove('opening'),{once:true});
+</script>
+</head><body><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div><small>TRAINING　 /　 08</small><h1>AutoRL｜在线干预什么时候生效</h1><nav><a href="#研究与训练并行">研究与训练并行</a><a href="#回滚怎样消耗训练预算">回滚怎样消耗训练预算</a><a href="#研究动作集中在哪里">研究动作集中在哪里</a></nav><h2 id="研究与训练并行">研究与训练并行</h2>
 <p>研究者同时查看四类证据。优化统计能暴露梯度与策略漂移，实际 rollout 能看出奖励是不是给错了人，固定评测反映任务表现，吞吐与进度帮助识别运行故障。出现异常或停滞时，调参者、创新者和审阅者用同一个时间窗口的材料分别判断，再结合代码和检查结果修改建议。</p>
 <p>协调者可以等待、批准在线更新，或者从兼容的 checkpoint 恢复。在线更新要检查训练端在哪一步读到了新参数。恢复时还要确认优化器状态和数据消费进度。否则一次已经写入配置文件的修改，很可能根本没有作用在被分析的那段训练上。</p>
 <figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1377/616" loading="lazy" src="../figures/AutoRL_fig6.png" alt="原图 6，PDF 第 11 页。两组各消耗 273 次完成更新的预算。回滚后重做的步数也计入。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 6，PDF 第 11 页。两组各消耗 273 次完成更新的预算。回滚后重做的步数也计入。</figcaption></figure>
