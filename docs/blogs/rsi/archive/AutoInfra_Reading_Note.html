@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="paper-reading-source" content="AutoInfra_Reading_Note.md">
+<meta name="paper-reading-sha256" content="9daac38b117da64833e033fb815f8a2b34b5c464fe7d3a812e6e037f572aea12">
+<meta name="paper-reading-generated-at" content="2026-12-20 03:55 UTC">
+<title>SFR-AutoInfra｜当上百个实验同时要训练，谁来管 GPU 和实验进度</title>
+
+<style>
+  :root {
+    --bg: #f8f6f1;
+    --paper: #ffffff;
+    --ink: #1e242b;
+    --ink-soft: #4b5563;
+    --muted: #76818f;
+    --rule: #e6e1d6;
+    --accent: #1d4e89;
+    --accent-soft: #eef4fb;
+    --warm: #b45309;
+    --good: #166534;
+    --good-soft: #f0fdf4;
+    --warn: #9a3412;
+    --warn-soft: #fff7ed;
+    --bad: #991b1b;
+    --bad-soft: #fef2f2;
+    --code-bg: #f4f1ea;
+    --serif: "Source Serif 4", "Noto Serif SC", "Songti SC", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --mono: "JetBrains Mono", "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15.5px;
+    line-height: 1.78;
+    -webkit-font-smoothing: antialiased;
+  }
+  .layout {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 256px minmax(0, 1fr);
+    gap: 36px;
+    padding: 32px 28px 80px;
+    align-items: start;
+  }
+  .sidebar {
+    position: sticky;
+    top: 28px;
+    max-height: calc(100vh - 56px);
+    overflow-y: auto;
+    padding-right: 12px;
+    border-right: 1px solid var(--rule);
+  }
+  .toc-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 12px;
+  }
+  .toc-nav { display: flex; flex-direction: column; gap: 3px; }
+  .toc-nav a {
+    text-decoration: none;
+    color: var(--ink-soft);
+    font-size: 13px;
+    line-height: 1.45;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .toc-nav a:hover { background: var(--accent-soft); color: var(--accent); }
+  .toc-nav a.toc-h2 { font-weight: 600; color: var(--ink); margin-top: 5px; }
+  .toc-nav a.toc-h3 { padding-left: 18px; font-size: 12.5px; color: var(--muted); }
+  .main {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    padding: 40px 48px 54px;
+    box-shadow: 0 6px 28px rgba(24, 30, 38, 0.04);
+    min-width: 0;
+    overflow: hidden;
+  }
+  .eyebrow {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--warm);
+    margin: 0 0 8px;
+  }
+  h1.doc-title {
+    font-family: var(--serif);
+    font-size: 29px;
+    line-height: 1.32;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 0 0 14px;
+  }
+  .meta-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    font-size: 12px;
+    color: var(--muted);
+    padding-bottom: 18px;
+    border-bottom: 2px solid var(--accent);
+    margin-bottom: 22px;
+  }
+  .meta-bar code {
+    background: var(--code-bg);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-soft);
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--kpi-cols, 4), minmax(0, 1fr));
+    gap: 12px;
+    margin: 0 0 26px;
+  }
+  .kpi-card {
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 13px 15px;
+  }
+  .kpi-val {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1.15;
+  }
+  .kpi-lbl { font-size: 12.5px; font-weight: 600; color: var(--ink); margin-top: 4px; }
+  .kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  h2 {
+    font-family: var(--serif);
+    font-size: 21px;
+    color: var(--ink);
+    margin: 38px 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--rule);
+  }
+  h3 { font-size: 16.5px; font-weight: 700; color: var(--accent); margin: 26px 0 10px; }
+  p { margin: 0 0 14px; overflow-wrap: anywhere; }
+  ul, ol { margin: 0 0 16px; padding-left: 22px; }
+  li { margin-bottom: 6px; overflow-wrap: anywhere; }
+  strong { color: #11161c; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.87em;
+    background: var(--code-bg);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: #8c2f19;
+    overflow-wrap: anywhere;
+  }
+  pre {
+    background: var(--code-bg);
+    padding: 14px 16px;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+  pre code { background: transparent; padding: 0; color: var(--ink); }
+  .math-block { overflow-x: auto; margin: 16px 0; text-align: center; padding: 4px 0; }
+  hr { border: 0; border-top: 1px solid var(--rule); margin: 30px 0; }
+  .callout {
+    margin: 18px 0;
+    padding: 14px 18px;
+    border-radius: 8px;
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+    font-size: 14.8px;
+  }
+  .callout-title { font-weight: 700; font-size: 13.5px; color: var(--accent); margin-bottom: 6px; }
+  .callout-warn { border-left-color: var(--warm); background: var(--warn-soft); }
+  .callout-warn .callout-title { color: var(--warn); }
+  .callout-good { border-left-color: var(--good); background: var(--good-soft); }
+  .callout-good .callout-title { color: var(--good); }
+  .callout-bad { border-left-color: var(--bad); background: var(--bad-soft); }
+  .callout-bad .callout-title { color: var(--bad); }
+  .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+  img { max-width: 100%; height: auto; }
+  figure.paper-fig {
+    margin: 22px 0;
+    padding: 14px 16px 12px;
+    background: #fcfcfa;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    text-align: center;
+  }
+  figure.paper-fig img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 6px;
+    cursor: zoom-in;
+    transition: opacity 0.15s ease;
+  }
+  figure.paper-fig img:hover { opacity: 0.96; }
+  figure.paper-fig figcaption {
+    margin-top: 10px;
+    font-size: 12.8px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+  .table-wrap { width: 100%; overflow-x: auto; margin: 18px 0 24px; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.8px; line-height: 1.55; }
+  thead th {
+    background: #f4f1ea;
+    color: var(--ink);
+    font-weight: 700;
+    padding: 10px 11px;
+    border-top: 2px solid var(--ink);
+    border-bottom: 1.5px solid var(--ink-soft);
+    white-space: nowrap;
+  }
+  tbody td { padding: 9px 11px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  tbody tr:hover { background: #faf8f3; }
+  details {
+    margin: 12px 0;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--bg);
+    padding: 12px 16px;
+  }
+  details summary { cursor: pointer; font-weight: 700; color: var(--accent); list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::before { content: "▸ "; display: inline-block; }
+  details[open] summary::before { content: "▾ "; }
+  details p { margin-top: 10px; margin-bottom: 0; font-size: 14.5px; }
+  .lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 20, 26, 0.88);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 20px;
+    cursor: zoom-out;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img {
+    max-width: 94vw;
+    max-height: 82vh;
+    width: auto;
+    height: auto;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+  }
+  .lightbox-cap {
+    color: #e5e7eb;
+    font-size: 13px;
+    margin-top: 12px;
+    max-width: 820px;
+    text-align: center;
+  }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; padding: 16px 12px 56px; gap: 20px; }
+    .sidebar { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--rule); padding: 0 0 14px; }
+    .main { padding: 24px 18px 36px; border-radius: 10px; }
+    h1.doc-title { font-size: 22px; }
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    figure.paper-fig { padding: 10px; }
+  }
+
+:root{--bg:#f6f4ef;--ink:#1c292b;--ink-soft:#46575a;--accent:#12615b;--accent-soft:#eaf4f1;--rule:#dcded6;--muted:#5a696b}
+html{scroll-padding-top:20px;scroll-behavior:auto}body{font-size:16px;line-height:1.88}
+.main{border-radius:6px;box-shadow:none;padding-top:32px}
+.main .doc-title{font-size:clamp(25px,2.2vw,33px);line-height:1.42;letter-spacing:.002em;text-wrap:balance;overflow-wrap:anywhere}
+h2{font-size:23px;line-height:1.55;text-wrap:pretty}a{color:var(--accent);text-underline-offset:3px;overflow-wrap:anywhere}
+figure.paper-fig{background:white;padding:12px;border-radius:5px}figure.paper-fig figcaption{text-align:left;font-size:13px;line-height:1.65;padding:5px 4px 0}
+.toc-nav a{padding:7px 8px}.toc-nav a.seen{background:#deeae4;color:#144d44}.meta-bar{display:none}
+.eyebrow{text-transform:none;letter-spacing:.08em;font-size:12px;line-height:1.6}
+.callout{font-size:15.5px}.callout-title{font-size:14px}.kpi-card{border-radius:4px;border:0;border-top:2px solid #c1d2cc;background:#f6f8f6;overflow-wrap:anywhere}
+.kpi-grid{margin:18px 0 20px}.kpi-val{font-family:var(--sans);font-variant-numeric:tabular-nums;font-size:21px}
+table{min-width:480px}td{overflow-wrap:anywhere}.table-wrap{overscroll-behavior-inline:contain}
+.lightbox-cap{max-height:15vh;overflow:auto;flex-shrink:0}.lightbox.open img{flex-shrink:0;max-height:76vh}
+@media(max-width:960px){.layout{display:flex;flex-direction:column;padding:10px;gap:12px}.sidebar,.main{width:100%}.sidebar{padding:0 6px;border:none}.toc-label{display:none}.toc-nav{flex-direction:row;overflow-x:auto;scrollbar-width:thin;gap:6px}.toc-nav a.toc-h2,.toc-nav a.toc-h3{margin:0;white-space:nowrap;flex-shrink:0;background:#ebece4;font-size:12px}.toc-nav a.seen{background:#d9e8e2}.main{padding:21px 16px 32px}.main .doc-title{font-size:23px}.eyebrow{font-size:11px;letter-spacing:.025em}.kpi-grid{gap:6px}.kpi-val{font-size:17px}.kpi-card{padding:9px}.kpi-grid .kpi-card:nth-child(3):last-child{grid-column:1/-1}.kpi-sub{font-size:11px}.kpi-lbl{font-size:12px}figure.paper-fig{padding:6px}h2{font-size:20px}.callout{padding:12px}body{font-size:15.5px}}
+@media print{body{background:white}.layout{display:block;padding:0}.sidebar{display:none}.main{padding:0;border:0}figure,.callout,details,table{break-inside:avoid}h2,h3{break-after:avoid}details>*{display:block!important}}
+</style>
+<style>.backlinks{display:flex;gap:12px;margin:0 0 14px;font:600 13px/1.6 system-ui;color:#23655d}.backlinks a{color:inherit;text-decoration:none}.backlinks a:hover{text-decoration:underline}
+html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script></head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="toc-label">Contents · 目录</div>
+    <nav class="toc-nav">
+      <a class="toc-h2" href="#1-为什么给每个研究-agent-一套训练脚本还不够">1. 为什么给每个研究 Agent 一套训练脚本还不够</a>
+<a class="toc-h2" href="#2-跟踪一次从回答到权重的更新">2. 跟踪一次从回答到权重的更新</a>
+<a class="toc-h2" href="#3-大请求为何不必把入口堵住">3. 大请求为何不必把入口堵住</a>
+<a class="toc-h2" href="#4-图-6-中有两条不同的反馈路径">4. 图 6 中有两条不同的反馈路径</a>
+<a class="toc-h2" href="#5-图-7-里哪些数字可以互相比较">5. 图 7 里，哪些数字可以互相比较</a>
+<a class="toc-h2" href="#6-看报价以前先把单位算一遍">6. 看报价以前，先把单位算一遍</a>
+<a class="toc-h2" href="#7-评估边界与局限性">7. 评估边界与局限性</a>
+    </nav>
+  </aside>
+  <main class="main"><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div>
+    <div class="eyebrow">RSI  /  精读  10    ·    Infra · 训练服务与推理优化</div>
+    <h1 class="doc-title">SFR-AutoInfra｜当上百个实验同时要训练，谁来管 GPU 和实验进度</h1>
+    <div class="meta-bar">
+      <span>Source: <code>AutoInfra_Reading_Note.md</code></span>
+      <span>SHA256: <code>a28191650c56</code></span>
+      <span>Rendered: 2026-12-20 03:55 UTC</span>
+      <span>点击任意原图可放大查看（Esc 关闭）</span>
+    </div>
+    <div class="kpi-grid" style="--kpi-cols:2"><div class="kpi-card"><div class="kpi-val">393</div><div class="kpi-lbl">全参数训练 tokens/s/GPU</div><div class="kpi-sub">120B · 16 张 H200 · 1M 上下文</div></div><div class="kpi-card"><div class="kpi-val">276.63M</div><div class="kpi-lbl">每小时处理的训练 tokens</div><div class="kpi-sub">GPT-OSS-120B · LoRA · 8 张 H200</div></div></div>
+    <div class="callout callout-info"><div class="callout-title">一句话总结</div><p>Salesforce 把“下一步试什么”留给研究 Agent，把“分配资源、执行更新、保留结果”交给共享训练服务。两者分开，研究者才能并行比较数据和训练方案，并在需要时找回生成轨迹所用的模型版本。</p></div>
+<p>Salesforce AI Research，<a href="https://sfr-autornd.github.io/training_service/" target="_blank" rel="noopener noreferrer">AutoInfra · Infrastructure for rapid, parallel experimentation</a>，读于 2026 年 12 月 20 日。本文精读 SFR-AutoR&amp;D 的训练服务项目页，配图取自页面的交互演示与性能面板。</p>
+<h2 id="1-为什么给每个研究-agent-一套训练脚本还不够">1. 为什么给每个研究 Agent 一套训练脚本还不够</h2>
+<p>设想两个研究者都在做强化学习。甲刚生成一批长轨迹，接下来要计算梯度。乙还在等工具返回，暂时没有训练请求。如果两人从头到尾各占一组 GPU，就会出现一边排队、一边空等。实验再多一个数量级，研究者还得解决从哪里恢复、谁用了哪个权重、长任务中断后怎样取回结果等问题。</p>
+<p>SFR 原先把强化学习放在一体化的 SFR-RL 框架里。随着 TrainForge 并行尝试越来越多，团队把资源管理拆出来。<strong>TrainForge 决定研究假设和比较方案，AutoInfra 提供运行这些方案的公共接口。</strong> 这个分工允许同一种训练服务承接不同数据、课程、损失和调度方式。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1680/1274" loading="lazy" src="../figures/AutoInfra_0.png" alt="原页训练 API 演示，第 1 步。左边的实验脚本发出请求，中间的接口创建客户端，右边按模型与负载分配容量。顶部五步串起一次更新。" onclick="openLightbox(this.src, this.alt)"><figcaption>原页训练 API 演示，第 1 步。左边的实验脚本发出请求，中间的接口创建客户端，右边按模型与负载分配容量。顶部五步串起一次更新。</figcaption></figure>
+<h2 id="2-跟踪一次从回答到权重的更新">2. 跟踪一次从回答到权重的更新</h2>
+<p>这张图有五个可切换的步骤。用“让模型更稳定地调用工具”作说明，可以看到每一步究竟交接什么。例子用于解释接口，官网没有在这里报告这项任务的得分。</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">接口阶段</th><th style="text-align:left">研究端需要决定的事</th><th style="text-align:left">下一步依赖的产物</th></tr></thead><tbody><tr><td style="text-align:left">建立客户端</td><td style="text-align:left">用哪个模型，要训练还是采样</td><td style="text-align:left">能访问指定模型的会话</td></tr><tr><td style="text-align:left">Generate</td><td style="text-align:left">给哪些任务、采样多少次</td><td style="text-align:left">候选回答或轨迹</td></tr><tr><td style="text-align:left">Compute loss</td><td style="text-align:left">什么结果算成功，哪些步骤应参与学习</td><td style="text-align:left">对训练样本计算的损失和梯度</td></tr><tr><td style="text-align:left">Optimizer step</td><td style="text-align:left">何时更新、采用怎样的步长</td><td style="text-align:left">更新后的参数状态</td></tr><tr><td style="text-align:left">Save model</td><td style="text-align:left">哪一版要保存、比较或继续采样</td><td style="text-align:left">可取回的 checkpoint</td></tr></tbody></table></div>
+<p>同一批回答可以用不同规则评分，也可以在不同学习率下使用。想分清收益来自数据还是优化设置，至少要能从同一起点启动两个版本，并且找回各自结果。服务给了实验分叉和恢复的条件，比较设计仍由研究端负责。</p>
+<h2 id="3-大请求为何不必把入口堵住">3. 大请求为何不必把入口堵住</h2>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1680/1190" loading="lazy" src="../figures/AutoInfra_1.png" alt="原页分配过程。上方是轻量命令和资源协调，下方数据库承接请求内容、进度与结果。画面中的 GPU 数量是调度示例。" onclick="openLightbox(this.src, this.alt)"><figcaption>原页分配过程。上方是轻量命令和资源协调，下方数据库承接请求内容、进度与结果。画面中的 GPU 数量是调度示例。</figcaption></figure>
+<p>读图时把请求拆成两件事。“谁应该工作”是一条短命令，“把这批长序列拿去计算”可能带着大量数据。Gateway 先记录请求，Orchestrator 按模型与并行配置分派 worker，大块数据和进度通过持久数据库交接。这样，发起请求的入口不必一直等待 GPU 工作完成，网关中断后仍有记录可查。</p>
+<p>对于兼容的配置，页面称 worker 可以共享或在几秒内转给有待处理任务的用户。相同的“并发”还可能指完全不同的量。数十万条并发请求描述的是系统可承接的调用规模，一条请求可能等待资源，也可能使用多个 GPU。不能据此推断同时有数十万个模型在更新。</p>
+<p>对研究者，更有用的监控量是提交到首次执行的等待时间、从一次采样到可读评估结果的耗时、失败重启后重复了多少工作。网页给出了架构和能力说明，没有列出这些量在混合负载下的完整分布。</p>
+<h2 id="4-图-6-中有两条不同的反馈路径">4. 图 6 中有两条不同的反馈路径</h2>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1680/902" loading="lazy" src="../figures/AutoInfra_2.png" alt="原页图 6。沙箱给出行动经验和经过验证的奖励，算法生成学习信号，训练服务发布下一版本。沿上方虚线读回左侧，才能看到谁会用到更新后的模型。" onclick="openLightbox(this.src, this.alt)"><figcaption>原页图 6。沙箱给出行动经验和经过验证的奖励，算法生成学习信号，训练服务发布下一版本。沿上方虚线读回左侧，才能看到谁会用到更新后的模型。</figcaption></figure>
+<p>第一条路径改变<strong>模型</strong>。TrainForge、AutoR&amp;D-Engineer 或通用 harness 在沙箱里运行，产生尝试记录和经过验证的任务结果。学习算法据此构造信号，AutoInfra 负责训练并保存下一版模型。项目方说明，用来驱动自家研究工具的模型也经过这套服务训练。假如下一版接管同类研究任务，就有机会观察改进者本身如何变化。</p>
+<p>第二条路径改变<strong>设施</strong>。工程 Agent 可以在隔离环境里复制服务并试验优化，TrainForge 可以评估新模型架构，再将验证通过的设计用于服务。前一条看“新的研究者会不会做得更好”，后一条看“同样的研究能否做得更快或更便宜”。两者可以互相促进，也可能只有其中一条见效。</p>
+<p>项目把算法、训练服务和 rollout 沙箱的包与运行环境分开。这样，Agent 为实验安装依赖时，训练服务仍有自己维护的环境。它减少了改实验代码时意外改变训练或评估条件的机会。奖励本身是否有效、测试是否足够独立，还要靠任务设计来回答。</p>
+<h2 id="5-图-7-里哪些数字可以互相比较">5. 图 7 里，哪些数字可以互相比较</h2>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1677/1043" loading="lazy" src="../figures/AutoInfra_full.png" alt="原页图 7，全参数选项。上下文固定为一百万 token，纵轴为每秒每 GPU 处理的 token。三列使用不同规模的模型和 GPU 数量。" onclick="openLightbox(this.src, this.alt)"><figcaption>原页图 7，全参数选项。上下文固定为一百万 token，纵轴为每秒每 GPU 处理的 token。三列使用不同规模的模型和 GPU 数量。</figcaption></figure>
+<p>全参数训练在 120B、600B、1T 三个规模分别用了 16、64、96 张 H200，读数为每卡每秒 393、213、100 tokens。每一列都换了模型规模和设备数量，不能把三列当成同一模型加卡后的扩展效率曲线。页面还注明，在这些具体设置下，调优过的 FSDP2 对照出现显存不足。因此这里的强证据是把这些配置跑通了。页面另引论文的 4.7–8.2 倍吞吐提升有自己的对照范围，不能用缺失的分母算出本图加速比。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1677/1013" loading="lazy" src="../figures/AutoInfra_lora.png" alt="原页图 7，切换到 LoRA 后，纵轴改为本次演示用到的最小 H200 数。三种模型为 GPT-OSS-20B、Inkling Small 266B 与 Inkling 1T。" onclick="openLightbox(this.src, this.alt)"><figcaption>原页图 7，切换到 LoRA 后，纵轴改为本次演示用到的最小 H200 数。三种模型为 GPT-OSS-20B、Inkling Small 266B 与 Inkling 1T。</figcaption></figure>
+<p>LoRA 面板的 2、4、8 描述各自展示过的 GPU 配置下限。尤其值得留意的是 1T 这个标签。全参数面板里的 96 张卡和 LoRA 面板里的 8 张卡，承担的训练工作不同。没有统一上下文长度、吞吐与质量对照，无法从两者比值得到“训练效率高 12 倍”。</p>
+<h2 id="6-看报价以前先把单位算一遍">6. 看报价以前，先把单位算一遍</h2>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1677/953" loading="lazy" src="../figures/AutoInfra_cost.png" alt="原页成本面板。示例使用一个 8×H200 的 AWS 节点对 GPT-OSS-120B 做 LoRA。左侧是百万 token 单价，右侧是不同训练量的估算。" onclick="openLightbox(this.src, this.alt)"><figcaption>原页成本面板。示例使用一个 8×H200 的 AWS 节点对 GPT-OSS-120B 做 LoRA。左侧是百万 token 单价，右侧是不同训练量的估算。</figcaption></figure>
+<p>项目页报告这台机器一小时处理 276.63M 个训练 tokens。团队以该节点报价估算自建成本，再与 Tinker 同模型的公开训练标价比较。图中每百万 tokens 的 0.199 美元与 2.33 美元，对应约 91.5% 的价格差。这里的比较固定了训练量，未固定交付时间、服务水平或运维投入，原文明确排除了存储和数据传输。</p>
+<p>一个可复算的细节是，按左图单价乘 276.63，得到约 55.05 美元，而右图列出 52.92 美元。按左图外推到一万亿 tokens，得到 199,000 美元，右图则为 192,531 美元。页面没有说明两处差额来自哪个计算条件。因此引用时宜保留原始单位和估算依据，不把三组数当成同一条精确计费公式。</p>
+<h2 id="7-评估边界与局限性">7. 评估边界与局限性</h2>
+<p>训练服务还要面对一个隐蔽问题。采样端和更新端可能使用不同并行布局，同一序列在两边算出的概率会有差异。若训练算法依赖这些概率判断新旧策略有多大变化，数值差异可能混进学习信号。页面在 K3 指标表中给出 30B MoE 的 AutoInfra 数值 7.0×10⁻⁴、VERL 为 1.5×10⁻³、Tinker 为 2×10⁻²，表注为越小越好。网页没有给出足以重做全套比较的采样分布和误差统计细节，不能把它直接换算为下游得分差距。</p>
+<p>对 RSI 的判断应把架构图和实验图分开读。图 6 说明反馈可以沿哪条路径回到模型，图 7 量化训练容量、吞吐与成本。要判断更新后的研究 Agent 是否更会做研究，还需要在相同预算的新任务上，比较前后版本发现有效改进的速度和质量。</p>
+<details><summary>这和 Ultrafast-Bench 都谈 Infra，研究对象有什么区别？</summary><p>AutoInfra 把一次更新拆成可并发调用、可保存的服务。Ultrafast-Bench 给 Agent 限定时间，要求它交付更快且通过验证的推理实现。一边提供研究工具，一边把工具本身列为改进对象。</p></details>
+<details><summary>单卡吞吐提高，研究周期一定缩短吗？</summary><p>只有当训练计算占用了关键等待时间，缩短它才会明显改变实验周期。若工具执行、排队或评分更慢，训练端再快也可能在等。可以按一次假设从提出到有可靠结论的总耗时比较，并同时记录被淘汰的实验。</p></details>
+  </main>
+</div>
+
+<div id="lightbox" class="lightbox" onclick="closeLightbox()">
+  <img id="lightbox-img" src="" alt="">
+  <div id="lightbox-cap" class="lightbox-cap"></div>
+</div>
+<script>
+function openLightbox(src, alt) {
+  document.getElementById('lightbox-img').src = src;
+  document.getElementById('lightbox-cap').textContent = alt || '';
+  document.getElementById('lightbox').classList.add('open');
+}
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeLightbox();
+});
+</script>
+<script>
+const links=[...document.querySelectorAll('.toc-nav a')],parts=links.map(a=>document.getElementById(decodeURIComponent(a.hash.slice(1))));
+function mark(){let i=parts.reduce((n,x,j)=>x&&x.getBoundingClientRect().top<125?j:n,0);links.forEach((a,j)=>a.classList.toggle('seen',i===j))}
+addEventListener('scroll',mark,{passive:true});mark();
+let folded=[];addEventListener('beforeprint',()=>{folded=[...document.querySelectorAll('details:not([open])')];folded.forEach(d=>d.open=true)});addEventListener('afterprint',()=>folded.forEach(d=>d.open=false));
+</script></body>
+</html>

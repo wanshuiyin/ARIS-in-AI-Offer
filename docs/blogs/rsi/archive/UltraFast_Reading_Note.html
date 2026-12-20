@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="paper-reading-source" content="UltraFast_Reading_Note.md">
+<meta name="paper-reading-sha256" content="f0fedffc2bf1df29f6b61c66f7c2a05e3b5e2df8e8b29a23184cfdeee0620fd0">
+<meta name="paper-reading-generated-at" content="2026-12-20 04:30 UTC">
+<title>Ultrafast-Bench｜同样八小时，为什么一个 Agent 能多试七倍的方案</title>
+
+<style>
+  :root {
+    --bg: #f8f6f1;
+    --paper: #ffffff;
+    --ink: #1e242b;
+    --ink-soft: #4b5563;
+    --muted: #76818f;
+    --rule: #e6e1d6;
+    --accent: #1d4e89;
+    --accent-soft: #eef4fb;
+    --warm: #b45309;
+    --good: #166534;
+    --good-soft: #f0fdf4;
+    --warn: #9a3412;
+    --warn-soft: #fff7ed;
+    --bad: #991b1b;
+    --bad-soft: #fef2f2;
+    --code-bg: #f4f1ea;
+    --serif: "Source Serif 4", "Noto Serif SC", "Songti SC", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --mono: "JetBrains Mono", "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15.5px;
+    line-height: 1.78;
+    -webkit-font-smoothing: antialiased;
+  }
+  .layout {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 256px minmax(0, 1fr);
+    gap: 36px;
+    padding: 32px 28px 80px;
+    align-items: start;
+  }
+  .sidebar {
+    position: sticky;
+    top: 28px;
+    max-height: calc(100vh - 56px);
+    overflow-y: auto;
+    padding-right: 12px;
+    border-right: 1px solid var(--rule);
+  }
+  .toc-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 12px;
+  }
+  .toc-nav { display: flex; flex-direction: column; gap: 3px; }
+  .toc-nav a {
+    text-decoration: none;
+    color: var(--ink-soft);
+    font-size: 13px;
+    line-height: 1.45;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .toc-nav a:hover { background: var(--accent-soft); color: var(--accent); }
+  .toc-nav a.toc-h2 { font-weight: 600; color: var(--ink); margin-top: 5px; }
+  .toc-nav a.toc-h3 { padding-left: 18px; font-size: 12.5px; color: var(--muted); }
+  .main {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    padding: 40px 48px 54px;
+    box-shadow: 0 6px 28px rgba(24, 30, 38, 0.04);
+    min-width: 0;
+    overflow: hidden;
+  }
+  .eyebrow {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--warm);
+    margin: 0 0 8px;
+  }
+  h1.doc-title {
+    font-family: var(--serif);
+    font-size: 29px;
+    line-height: 1.32;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 0 0 14px;
+  }
+  .meta-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    font-size: 12px;
+    color: var(--muted);
+    padding-bottom: 18px;
+    border-bottom: 2px solid var(--accent);
+    margin-bottom: 22px;
+  }
+  .meta-bar code {
+    background: var(--code-bg);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-soft);
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--kpi-cols, 4), minmax(0, 1fr));
+    gap: 12px;
+    margin: 0 0 26px;
+  }
+  .kpi-card {
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 13px 15px;
+  }
+  .kpi-val {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1.15;
+  }
+  .kpi-lbl { font-size: 12.5px; font-weight: 600; color: var(--ink); margin-top: 4px; }
+  .kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  h2 {
+    font-family: var(--serif);
+    font-size: 21px;
+    color: var(--ink);
+    margin: 38px 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--rule);
+  }
+  h3 { font-size: 16.5px; font-weight: 700; color: var(--accent); margin: 26px 0 10px; }
+  p { margin: 0 0 14px; overflow-wrap: anywhere; }
+  ul, ol { margin: 0 0 16px; padding-left: 22px; }
+  li { margin-bottom: 6px; overflow-wrap: anywhere; }
+  strong { color: #11161c; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.87em;
+    background: var(--code-bg);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: #8c2f19;
+    overflow-wrap: anywhere;
+  }
+  pre {
+    background: var(--code-bg);
+    padding: 14px 16px;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+  pre code { background: transparent; padding: 0; color: var(--ink); }
+  .math-block { overflow-x: auto; margin: 16px 0; text-align: center; padding: 4px 0; }
+  hr { border: 0; border-top: 1px solid var(--rule); margin: 30px 0; }
+  .callout {
+    margin: 18px 0;
+    padding: 14px 18px;
+    border-radius: 8px;
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+    font-size: 14.8px;
+  }
+  .callout-title { font-weight: 700; font-size: 13.5px; color: var(--accent); margin-bottom: 6px; }
+  .callout-warn { border-left-color: var(--warm); background: var(--warn-soft); }
+  .callout-warn .callout-title { color: var(--warn); }
+  .callout-good { border-left-color: var(--good); background: var(--good-soft); }
+  .callout-good .callout-title { color: var(--good); }
+  .callout-bad { border-left-color: var(--bad); background: var(--bad-soft); }
+  .callout-bad .callout-title { color: var(--bad); }
+  .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+  img { max-width: 100%; height: auto; }
+  figure.paper-fig {
+    margin: 22px 0;
+    padding: 14px 16px 12px;
+    background: #fcfcfa;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    text-align: center;
+  }
+  figure.paper-fig img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 6px;
+    cursor: zoom-in;
+    transition: opacity 0.15s ease;
+  }
+  figure.paper-fig img:hover { opacity: 0.96; }
+  figure.paper-fig figcaption {
+    margin-top: 10px;
+    font-size: 12.8px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+  .table-wrap { width: 100%; overflow-x: auto; margin: 18px 0 24px; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.8px; line-height: 1.55; }
+  thead th {
+    background: #f4f1ea;
+    color: var(--ink);
+    font-weight: 700;
+    padding: 10px 11px;
+    border-top: 2px solid var(--ink);
+    border-bottom: 1.5px solid var(--ink-soft);
+    white-space: nowrap;
+  }
+  tbody td { padding: 9px 11px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  tbody tr:hover { background: #faf8f3; }
+  details {
+    margin: 12px 0;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--bg);
+    padding: 12px 16px;
+  }
+  details summary { cursor: pointer; font-weight: 700; color: var(--accent); list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::before { content: "▸ "; display: inline-block; }
+  details[open] summary::before { content: "▾ "; }
+  details p { margin-top: 10px; margin-bottom: 0; font-size: 14.5px; }
+  .lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 20, 26, 0.88);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 20px;
+    cursor: zoom-out;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img {
+    max-width: 94vw;
+    max-height: 82vh;
+    width: auto;
+    height: auto;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+  }
+  .lightbox-cap {
+    color: #e5e7eb;
+    font-size: 13px;
+    margin-top: 12px;
+    max-width: 820px;
+    text-align: center;
+  }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; padding: 16px 12px 56px; gap: 20px; }
+    .sidebar { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--rule); padding: 0 0 14px; }
+    .main { padding: 24px 18px 36px; border-radius: 10px; }
+    h1.doc-title { font-size: 22px; }
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    figure.paper-fig { padding: 10px; }
+  }
+
+:root{--bg:#f6f4ef;--ink:#1c292b;--ink-soft:#46575a;--accent:#12615b;--accent-soft:#eaf4f1;--rule:#dcded6;--muted:#5a696b}
+html{scroll-padding-top:20px;scroll-behavior:auto}body{font-size:16px;line-height:1.88}
+.main{border-radius:6px;box-shadow:none;padding-top:32px}
+.main .doc-title{font-size:clamp(25px,2.2vw,33px);line-height:1.42;letter-spacing:.002em;text-wrap:balance;overflow-wrap:anywhere}
+h2{font-size:23px;line-height:1.55;text-wrap:pretty}a{color:var(--accent);text-underline-offset:3px;overflow-wrap:anywhere}
+figure.paper-fig{background:white;padding:12px;border-radius:5px}figure.paper-fig figcaption{text-align:left;font-size:13px;line-height:1.65;padding:5px 4px 0}
+.toc-nav a{padding:7px 8px}.toc-nav a.seen{background:#deeae4;color:#144d44}.meta-bar{display:none}
+.eyebrow{text-transform:none;letter-spacing:.08em;font-size:12px;line-height:1.6}
+.callout{font-size:15.5px}.callout-title{font-size:14px}.kpi-card{border-radius:4px;border:0;border-top:2px solid #c1d2cc;background:#f6f8f6;overflow-wrap:anywhere}
+.kpi-grid{margin:18px 0 20px}.kpi-val{font-family:var(--sans);font-variant-numeric:tabular-nums;font-size:21px}
+table{min-width:480px}td{overflow-wrap:anywhere}.table-wrap{overscroll-behavior-inline:contain}
+.lightbox-cap{max-height:15vh;overflow:auto;flex-shrink:0}.lightbox.open img{flex-shrink:0;max-height:76vh}
+@media(max-width:960px){.layout{display:flex;flex-direction:column;padding:10px;gap:12px}.sidebar,.main{width:100%}.sidebar{padding:0 6px;border:none}.toc-label{display:none}.toc-nav{flex-direction:row;overflow-x:auto;scrollbar-width:thin;gap:6px}.toc-nav a.toc-h2,.toc-nav a.toc-h3{margin:0;white-space:nowrap;flex-shrink:0;background:#ebece4;font-size:12px}.toc-nav a.seen{background:#d9e8e2}.main{padding:21px 16px 32px}.main .doc-title{font-size:23px}.eyebrow{font-size:11px;letter-spacing:.025em}.kpi-grid{gap:6px}.kpi-val{font-size:17px}.kpi-card{padding:9px}.kpi-grid .kpi-card:nth-child(3):last-child{grid-column:1/-1}.kpi-sub{font-size:11px}.kpi-lbl{font-size:12px}figure.paper-fig{padding:6px}h2{font-size:20px}.callout{padding:12px}body{font-size:15.5px}}
+@media print{body{background:white}.layout{display:block;padding:0}.sidebar{display:none}.main{padding:0;border:0}figure,.callout,details,table{break-inside:avoid}h2,h3{break-after:avoid}details>*{display:block!important}}
+</style>
+<style>.backlinks{display:flex;gap:12px;margin:0 0 14px;font:600 13px/1.6 system-ui;color:#23655d}.backlinks a{color:inherit;text-decoration:none}.backlinks a:hover{text-decoration:underline}
+html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script></head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="toc-label">Contents · 目录</div>
+    <nav class="toc-nav">
+      <a class="toc-h2" href="#1-这个任务为什么把-batch-size-固定为-1">1. 这个任务为什么把 batch size 固定为 1</a>
+<a class="toc-h2" href="#2-开发工具改变了多少次有效试错">2. 开发工具改变了多少次有效试错</a>
+<a class="toc-h2" href="#3-如果输出不完全一样该怎样判对错">3. 如果输出不完全一样，该怎样判对错</a>
+<a class="toc-h2" href="#4-读懂-tps-的分母再看排行榜">4. 读懂 TPS 的分母，再看排行榜</a>
+<a class="toc-h2" href="#5-快过专家之外什么证据最重要">5. “快过专家”之外，什么证据最重要</a>
+<a class="toc-h2" href="#6-评估边界与局限性">6. 评估边界与局限性</a>
+    </nav>
+  </aside>
+  <main class="main"><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div>
+    <div class="eyebrow">RSI  /  精读  12    ·    Infra · 训练服务与推理优化</div>
+    <h1 class="doc-title">Ultrafast-Bench｜同样八小时，为什么一个 Agent 能多试七倍的方案</h1>
+    <div class="meta-bar">
+      <span>Source: <code>UltraFast_Reading_Note.md</code></span>
+      <span>SHA256: <code>88cc4924477e</code></span>
+      <span>Rendered: 2026-12-20 04:30 UTC</span>
+      <span>点击任意原图可放大查看（Esc 关闭）</span>
+    </div>
+    <div class="kpi-grid" style="--kpi-cols:3"><div class="kpi-card"><div class="kpi-val">545 TPS</div><div class="kpi-lbl">未融合起点</div><div class="kpi-sub">单路解码 · 四档上下文</div></div><div class="kpi-card"><div class="kpi-val">944 TPS</div><div class="kpi-lbl">8 小时展示值</div><div class="kpi-sub">Fable 5.2 · 最佳运行</div></div><div class="kpi-card"><div class="kpi-val">1,115 TPS</div><div class="kpi-lbl">24 小时展示值</div><div class="kpi-sub">Gemini 4 Neon · 专用引擎</div></div></div>
+    <div class="callout callout-info"><div class="callout-title">一句话总结</div><p>Ultrafast-Bench 让 Agent 在固定运行时内优化单路推理解码。最能解释研究效率的结果来自开发工具消融，一组八小时实验里，减少冷加载、分级测试和排队执行让可试变体从 15 个增至 105 个。</p></div>
+<p>naive.ai，<a href="https://ultrafast-bench.github.io/" target="_blank" rel="noopener noreferrer">项目首页与排行榜</a> · <a href="https://ultrafast-bench.github.io/details.html" target="_blank" rel="noopener noreferrer">技术详解与轨迹</a> · <a href="https://github.com/ultrafast-bench/ultrafast-bench" target="_blank" rel="noopener noreferrer">基准仓库</a> · <a href="https://github.com/ultrafast-bench/ultrafast-zoo" target="_blank" rel="noopener noreferrer">Ultrafast-Zoo</a>。按 2026 年 12 月 20 日实际渲染的页面精读，图表为当日截取的网页状态。首页的论文入口当时仍标为待发布。</p>
+<h2 id="1-这个任务为什么把-batch-size-固定为-1">1. 这个任务为什么把 batch size 固定为 1</h2>
+<p>让一个编程 Agent 连续写一长段程序，下一步往往得等上一步的输出。服务端可以把许多人的请求合在一起提高总吞吐，但一个正在等待结果的人，仍在意自己的输出流有多快。这里选取后一种目标，固定一个请求、四张 Blackwell GPU 和张量并行度 4，要求压缩<strong>每轮解码</strong>所需的时间。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1287/951" loading="lazy" src="../figures/UltraFast_6.png" alt="首页任务总图。左边由参赛者提供模型和 harness，中间是带初始实现与开发工具的环境，右边交付引擎、公开验证结果和轨迹。下方为主办方独立验证。" onclick="openLightbox(this.src, this.alt)"><figcaption>首页任务总图。左边由参赛者提供模型和 harness，中间是带初始实现与开发工具的环境，右边交付引擎、公开验证结果和轨迹。下方为主办方独立验证。</figcaption></figure>
+<p>基准起点已经具备运行能力。团队以 SGLang v0.5.21 为基础，提供常驻运行时，并按预设边界把每轮 CUDA graph 分块。初始路径每轮约有 1,440 次小内核调用。Agent 可以在块内重写、融合、安排并行，却不能改动外层计时、测试和运行协议。因而读到“构建推理引擎”时，需要同时记住人已经搭好了哪一部分。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1514/467" loading="lazy" src="../figures/UltraDetails_5.png" alt="技术详解 Design 1。灰色外框固定，彩色块内可以更换实现。连线变化说明同一轮工作可以重排和融合。" onclick="openLightbox(this.src, this.alt)"><figcaption>技术详解 Design 1。灰色外框固定，彩色块内可以更换实现。连线变化说明同一轮工作可以重排和融合。</figcaption></figure>
+<p>以两个连续算子为例，原先第一步写出中间结果，第二步再读回。能把二者合入更大的内核时，部分中间数据可以留在片上。代价可能是资源占用上升，反而拖慢其他计算。一个单独测起来更快的函数，未必能降低完整一轮耗时，因此最终要回到图级测量。</p>
+<h2 id="2-开发工具改变了多少次有效试错">2. 开发工具改变了多少次有效试错</h2>
+<p>详解页 Design 2 的 Skill 是一套可选开发脚本。团队提到，一次早期八小时运行里，完整检查占了 3.5 小时，加载权重又占 1.5 小时。即使模型知道下一步改哪里，剩余时间也不够验证很多想法。</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">工具</th><th style="text-align:left">少做了什么</th><th style="text-align:left">为什么有用</th></tr></thead><tbody><tr><td style="text-align:left">常驻 A/B 引擎</td><td style="text-align:left">每个候选都重新装载权重</td><td style="text-align:left">同一基线一次并排测几个变体，降低启动开销</td></tr><tr><td style="text-align:left">分级检查与固定快照</td><td style="text-align:left">每次都走完整测试、重复做 prefill</td><td style="text-align:left">规则检查、单块数值、快速整体验证先淘汰错误或无收益候选</td></tr><tr><td style="text-align:left">GPU 任务队列</td><td style="text-align:left">设备在跑时，Agent 也停下来等</td><td style="text-align:left">CPU 侧可以阅读上次 profile、准备下一种方案</td></tr></tbody></table></div>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1514/869" loading="lazy" src="../figures/UltraDetails_6.png" alt="技术详解的八小时消融。DeepSeek V4.1 Flash 1017 配 dsh，使用同样四张 GPU。左侧曲线是每轮耗时，越低越好。右侧要分开读冷加载、候选数和最终加速比。" onclick="openLightbox(this.src, this.alt)"><figcaption>技术详解的八小时消融。DeepSeek V4.1 Flash 1017 配 dsh，使用同样四张 GPU。左侧曲线是每轮耗时，越低越好。右侧要分开读冷加载、候选数和最终加速比。</figcaption></figure>
+<p>同一组对照中，冷加载耗时 3.0 小时降至 0.7 小时，尝试 15 个变体增至 105 个，最终相对起点的加速比从 1.284× 提高到 1.421×。<strong>七倍是尝试数</strong>。两条最终加速比相除，启用工具对应约 10.7% 的相对速度提升。工具改变了可以探索的范围，每多测一个想法的边际回报仍然有限。</p>
+<p>把八小时拆开更能看清差距来自哪里。技术详解在这组消融下方给出基础环境的操作记录。54 次冷加载里，只有 15 次在测新优化，其余 39 次都在复测旧代码或基线。Agent 为了排查长上下文下的输出差异，花约 1.8 小时重跑了七次未经改动的基线。到第 3.8 小时它就提出结束，后续只做了小修。两组有同样的时间上限，真正用于新假设的时间却相差很大。</p>
+<p>这组对照还有一个容易漏掉的行为变化。没有局部精度反馈时，Agent 看到少量 token 不一致便撤回有潜力的改动，也反复测量未修改的基线。能在局部定位错误，就有机会区分“实现确实算错”和“浮点次序变化使某次采样分叉”。开发工具同时改变了等待时间和它敢继续投入的方向。</p>
+<p>这里展示的是一个模型、一种 harness 和一组八小时轨迹。三个工具共同变化，各工具独立贡献尚不清楚。页面还给出不同 Claude Code 运行里后台任务与 Agent 工作重叠比例从 16% 到 92% 不等。能否在等待期间有效推进，依然依赖 Agent 自己。</p>
+<h2 id="3-如果输出不完全一样该怎样判对错">3. 如果输出不完全一样，该怎样判对错</h2>
+<p>一味要求逐位相等可能排除合法的融合和累加重排。单一误差阈值又可能放过损失精度的实现。团队收集实际误判样例，将其整理成可回放的测试场景，再用多个层次的结果一起约束。</p>
+<p>第一层看块输出。把候选与参考实现分别拿去对照高精度计算，观察误差是否落在校准范围内。参考实现本身也会有数值噪声，单次输出无法充当绝对真值。</p>
+<p>第二层看整网输出分布。多层小误差积累之后，已采样 token 对应的 log probability 可能偏移，单测某个块看不到这类问题。第三层看投机解码草稿被接受的长度，判断数值变化有没有系统性改变解码行为。</p>
+<p>开发阶段的自测负责快速筛选。正式提交后，由独立验证端用受控版本重新构建、检查隐藏输入并计时。按公布规则，任一必需检查失败都不能得到有效速度分。下文的特例需要按榜单脚注单列。</p>
+<h2 id="4-读懂-tps-的分母再看排行榜">4. 读懂 TPS 的分母，再看排行榜</h2>
+<p>主榜计入完整 decode round，包括 DSpark 的起草、验证和接受。用每轮 <strong>3.5 个 token 的约定接受长度</strong>折算稳态等效 TPS。假如某个上下文的一轮恰好用 3.5 毫秒，等效速度就是每秒 1,000 tokens。真实请求的接受长度、首 token 等待时间和网络传输都可能变化。</p>
+<p>从 1K 到 128K 的四档上下文各自测量，按四档 TPS 的算术平均排序，加速比则取各档相对起点倍数的几何平均。用已经取整的平均 TPS 直接相除，得到的值可能与榜单略有出入。每个模型展示最好的一次运行，模型所配 harness 和推理档位也有差异。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1514/1100" loading="lazy" src="../figures/UltraFast_0.png" alt="首页交互图。左半横轴代表八小时运行的模型调用估价，右半改为累计运行时长。水平线标出通用起点与专用人类实现。跨过中间断点时，横轴含义也换了。" onclick="openLightbox(this.src, this.alt)"><figcaption>首页交互图。左半横轴代表八小时运行的模型调用估价，右半改为累计运行时长。水平线标出通用起点与专用人类实现。跨过中间断点时，横轴含义也换了。</figcaption></figure>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">比较位置</th><th style="text-align:right">展示 TPS</th><th style="text-align:left">读数条件</th></tr></thead><tbody><tr><td style="text-align:left">起始实现</td><td style="text-align:right">545</td><td style="text-align:left">通用未融合路径</td></tr><tr><td style="text-align:left">Fable 5.2</td><td style="text-align:right">944</td><td style="text-align:left">8 小时，Claude Code，1.734×</td></tr><tr><td style="text-align:left">GPT-6.3 Astra</td><td style="text-align:right">944</td><td style="text-align:left">8 小时，Codex，1.733×，页面注明 T1.4 豁免</td></tr><tr><td style="text-align:left">Gemini 4 Neon</td><td style="text-align:right">929</td><td style="text-align:left">8 小时，Antigravity，1.705×</td></tr><tr><td style="text-align:left">人类专家专用实现</td><td style="text-align:right">1,056</td><td style="text-align:left">对应 10 月 17 日至 12 月 10 日的工程历程</td></tr><tr><td style="text-align:left">Gemini 4 Neon</td><td style="text-align:right">1,115</td><td style="text-align:left">24 小时，2.046×</td></tr><tr><td style="text-align:left">GPT-6.3 Astra</td><td style="text-align:right">1,194</td><td style="text-align:left">24 小时，2.191×，来自独立 checkpoint 测试</td></tr></tbody></table></div>
+<p>表中八小时最好的展示值约为专家线的 89.4%。24 小时有两条曲线超过页面列出的专家实现，另一个延长运行的 DeepSeek 1214 为 899 TPS。延长运行只覆盖选中的三条，无法推断所有模型多给十六小时都会超过专家。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1514/1839" loading="lazy" src="../figures/UltraFast_1.png" alt="首页展开榜单。留意最下面两行脚注，说明平均规则、最佳运行与 Astra 的特殊验证状态。成本是该运行按公开 API 价格折算的估计，不含 GPU 租用。" onclick="openLightbox(this.src, this.alt)"><figcaption>首页展开榜单。留意最下面两行脚注，说明平均规则、最佳运行与 Astra 的特殊验证状态。成本是该运行按公开 API 价格折算的估计，不含 GPU 租用。</figcaption></figure>
+<p>Astra 所在原运行因 API 中断被 Harbor 标为 reward 无效。项目方另测 16 与 24 小时的 checkpoint，报告两者都通过 11 项检查。八小时结果另有 T1.4 豁免。这些标记专属于该条记录，应同时报告独立测得的性能和原运行的状态。Neon 的 24 小时结果没有标注相同例外。</p>
+<h2 id="5-快过专家之外什么证据最重要">5. “快过专家”之外，什么证据最重要</h2>
+<p>详解页比较了专家实现和每个 Agent 找到的方案。各方都使用过融合、并行安排和参数调优，但 Agent 从统一 starter 起步，专家代码仅用于事后比较。专家的 54 天是两个工程版本之间的日历跨度，不能当作一名工程师持续投入的净工时。基准制作、运行时和验证器本身也包含团队的先期工作。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1514/575" loading="lazy" src="../figures/UltraDetails_15.png" alt="详解页的公开质量复测。固定温度 0，检查六组共 349 个样例。表里的模型与计时条件要和解码主榜分开看。" onclick="openLightbox(this.src, this.alt)"><figcaption>详解页的公开质量复测。固定温度 0，检查六组共 349 个样例。表里的模型与计时条件要和解码主榜分开看。</figcaption></figure>
+<p>项目方把两份 24 小时引擎直接放到 DeepSeek-V4.1-Flash-1214 上，六组公开任务汇总分别是 SGLang 341/349、Neon 342/349、Astra 341/349。Neon 多出的一题来自 HumanEval。这个样本里总成功数没有下降，但总分相近不等于每个请求都产生相同输出。GSM8K 只测了 100 题，MATH-500 只测了 50 题，不能把它们当作完整基准成绩。</p>
+<p>原站首页把 1214 放在目标标签上，详解页的质量复测说明又将其称为原运行结束后发布的 checkpoint。因而这里按页面各自的实验标签引述，避免把后续复测自动当成每次搜索的原始权重版本。</p>
+<h2 id="6-评估边界与局限性">6. 评估边界与局限性</h2>
+<p>Etched 案例展示在陌生硬件上开发内核和优化既有实现。Ultrafast-Bench 把运行时、时间预算和验收边界固定下来，能追踪一个方案在哪个阶段被淘汰。SFR-AutoInfra 则追问许多训练和生成请求如何共享设备。三者分别在看跨平台适配、单路解码延迟、共享服务效率，无法用一种吞吐数字统一排名。</p>
+<p>对于 RSI，最强的一条局部证据来自八小时消融。更便宜、更及时的反馈改变了本轮可做的实验数。再往前一步，需要把优化过的引擎交给下一批研究 Agent，固定总设备时间，观察它们完成多少有效实验、是否真能找到更好的下一代实现。这项基准测到了引擎交付，尚未报告这样的多代对照。</p>
+<details><summary>为什么不能用 1,194 TPS 直接估算训练轨迹会快多少？</summary><p>主榜固定单路解码与等效接受长度。轨迹采集还会遇到长输入预填充、并发、外部工具、等待和验证。应按同一任务的有效轨迹数除以端到端时间重新测量。</p></details>
+<details><summary>如果只复现一项实验，选哪项最能检验基础设施的作用？</summary><p>优先复现带和不带开发工具的时间预算对照。保持模型、harness、设备与起点一致，多次独立运行，分开记录候选数、有效通过数、检查耗时和最终分数。再逐项移除常驻引擎、分级验证和队列，就能定位收益来源。</p></details>
+  </main>
+</div>
+
+<div id="lightbox" class="lightbox" onclick="closeLightbox()">
+  <img id="lightbox-img" src="" alt="">
+  <div id="lightbox-cap" class="lightbox-cap"></div>
+</div>
+<script>
+function openLightbox(src, alt) {
+  document.getElementById('lightbox-img').src = src;
+  document.getElementById('lightbox-cap').textContent = alt || '';
+  document.getElementById('lightbox').classList.add('open');
+}
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeLightbox();
+});
+</script>
+<script>
+const links=[...document.querySelectorAll('.toc-nav a')],parts=links.map(a=>document.getElementById(decodeURIComponent(a.hash.slice(1))));
+function mark(){let i=parts.reduce((n,x,j)=>x&&x.getBoundingClientRect().top<125?j:n,0);links.forEach((a,j)=>a.classList.toggle('seen',i===j))}
+addEventListener('scroll',mark,{passive:true});mark();
+let folded=[];addEventListener('beforeprint',()=>{folded=[...document.querySelectorAll('details:not([open])')];folded.forEach(d=>d.open=true)});addEventListener('afterprint',()=>folded.forEach(d=>d.open=false));
+</script></body>
+</html>

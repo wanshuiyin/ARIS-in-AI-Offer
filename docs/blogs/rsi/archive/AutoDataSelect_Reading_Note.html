@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="paper-reading-source" content="AutoDataSelect_Reading_Note.md">
+<meta name="paper-reading-sha256" content="ce0c81cae2a39267e44b94ffdbe6c07c0b802f275f41febb03d19c7ae73f4ad0">
+<meta name="paper-reading-generated-at" content="2026-12-20 03:55 UTC">
+<title>AutoData · 筛选｜怎样搜索出比人工规则更好的预训练选数程序</title>
+
+<style>
+  :root {
+    --bg: #f8f6f1;
+    --paper: #ffffff;
+    --ink: #1e242b;
+    --ink-soft: #4b5563;
+    --muted: #76818f;
+    --rule: #e6e1d6;
+    --accent: #1d4e89;
+    --accent-soft: #eef4fb;
+    --warm: #b45309;
+    --good: #166534;
+    --good-soft: #f0fdf4;
+    --warn: #9a3412;
+    --warn-soft: #fff7ed;
+    --bad: #991b1b;
+    --bad-soft: #fef2f2;
+    --code-bg: #f4f1ea;
+    --serif: "Source Serif 4", "Noto Serif SC", "Songti SC", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --mono: "JetBrains Mono", "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15.5px;
+    line-height: 1.78;
+    -webkit-font-smoothing: antialiased;
+  }
+  .layout {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 256px minmax(0, 1fr);
+    gap: 36px;
+    padding: 32px 28px 80px;
+    align-items: start;
+  }
+  .sidebar {
+    position: sticky;
+    top: 28px;
+    max-height: calc(100vh - 56px);
+    overflow-y: auto;
+    padding-right: 12px;
+    border-right: 1px solid var(--rule);
+  }
+  .toc-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 12px;
+  }
+  .toc-nav { display: flex; flex-direction: column; gap: 3px; }
+  .toc-nav a {
+    text-decoration: none;
+    color: var(--ink-soft);
+    font-size: 13px;
+    line-height: 1.45;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .toc-nav a:hover { background: var(--accent-soft); color: var(--accent); }
+  .toc-nav a.toc-h2 { font-weight: 600; color: var(--ink); margin-top: 5px; }
+  .toc-nav a.toc-h3 { padding-left: 18px; font-size: 12.5px; color: var(--muted); }
+  .main {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    padding: 40px 48px 54px;
+    box-shadow: 0 6px 28px rgba(24, 30, 38, 0.04);
+    min-width: 0;
+    overflow: hidden;
+  }
+  .eyebrow {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--warm);
+    margin: 0 0 8px;
+  }
+  h1.doc-title {
+    font-family: var(--serif);
+    font-size: 29px;
+    line-height: 1.32;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 0 0 14px;
+  }
+  .meta-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    font-size: 12px;
+    color: var(--muted);
+    padding-bottom: 18px;
+    border-bottom: 2px solid var(--accent);
+    margin-bottom: 22px;
+  }
+  .meta-bar code {
+    background: var(--code-bg);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-soft);
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--kpi-cols, 4), minmax(0, 1fr));
+    gap: 12px;
+    margin: 0 0 26px;
+  }
+  .kpi-card {
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 13px 15px;
+  }
+  .kpi-val {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1.15;
+  }
+  .kpi-lbl { font-size: 12.5px; font-weight: 600; color: var(--ink); margin-top: 4px; }
+  .kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  h2 {
+    font-family: var(--serif);
+    font-size: 21px;
+    color: var(--ink);
+    margin: 38px 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--rule);
+  }
+  h3 { font-size: 16.5px; font-weight: 700; color: var(--accent); margin: 26px 0 10px; }
+  p { margin: 0 0 14px; overflow-wrap: anywhere; }
+  ul, ol { margin: 0 0 16px; padding-left: 22px; }
+  li { margin-bottom: 6px; overflow-wrap: anywhere; }
+  strong { color: #11161c; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.87em;
+    background: var(--code-bg);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: #8c2f19;
+    overflow-wrap: anywhere;
+  }
+  pre {
+    background: var(--code-bg);
+    padding: 14px 16px;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+  pre code { background: transparent; padding: 0; color: var(--ink); }
+  .math-block { overflow-x: auto; margin: 16px 0; text-align: center; padding: 4px 0; }
+  hr { border: 0; border-top: 1px solid var(--rule); margin: 30px 0; }
+  .callout {
+    margin: 18px 0;
+    padding: 14px 18px;
+    border-radius: 8px;
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+    font-size: 14.8px;
+  }
+  .callout-title { font-weight: 700; font-size: 13.5px; color: var(--accent); margin-bottom: 6px; }
+  .callout-warn { border-left-color: var(--warm); background: var(--warn-soft); }
+  .callout-warn .callout-title { color: var(--warn); }
+  .callout-good { border-left-color: var(--good); background: var(--good-soft); }
+  .callout-good .callout-title { color: var(--good); }
+  .callout-bad { border-left-color: var(--bad); background: var(--bad-soft); }
+  .callout-bad .callout-title { color: var(--bad); }
+  .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+  img { max-width: 100%; height: auto; }
+  figure.paper-fig {
+    margin: 22px 0;
+    padding: 14px 16px 12px;
+    background: #fcfcfa;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    text-align: center;
+  }
+  figure.paper-fig img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 6px;
+    cursor: zoom-in;
+    transition: opacity 0.15s ease;
+  }
+  figure.paper-fig img:hover { opacity: 0.96; }
+  figure.paper-fig figcaption {
+    margin-top: 10px;
+    font-size: 12.8px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+  .table-wrap { width: 100%; overflow-x: auto; margin: 18px 0 24px; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.8px; line-height: 1.55; }
+  thead th {
+    background: #f4f1ea;
+    color: var(--ink);
+    font-weight: 700;
+    padding: 10px 11px;
+    border-top: 2px solid var(--ink);
+    border-bottom: 1.5px solid var(--ink-soft);
+    white-space: nowrap;
+  }
+  tbody td { padding: 9px 11px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  tbody tr:hover { background: #faf8f3; }
+  details {
+    margin: 12px 0;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--bg);
+    padding: 12px 16px;
+  }
+  details summary { cursor: pointer; font-weight: 700; color: var(--accent); list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::before { content: "▸ "; display: inline-block; }
+  details[open] summary::before { content: "▾ "; }
+  details p { margin-top: 10px; margin-bottom: 0; font-size: 14.5px; }
+  .lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 20, 26, 0.88);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 20px;
+    cursor: zoom-out;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img {
+    max-width: 94vw;
+    max-height: 82vh;
+    width: auto;
+    height: auto;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+  }
+  .lightbox-cap {
+    color: #e5e7eb;
+    font-size: 13px;
+    margin-top: 12px;
+    max-width: 820px;
+    text-align: center;
+  }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; padding: 16px 12px 56px; gap: 20px; }
+    .sidebar { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--rule); padding: 0 0 14px; }
+    .main { padding: 24px 18px 36px; border-radius: 10px; }
+    h1.doc-title { font-size: 22px; }
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    figure.paper-fig { padding: 10px; }
+  }
+
+:root{--bg:#f6f4ef;--ink:#1c292b;--ink-soft:#46575a;--accent:#12615b;--accent-soft:#eaf4f1;--rule:#dcded6;--muted:#5a696b}
+html{scroll-padding-top:20px;scroll-behavior:auto}body{font-size:16px;line-height:1.88}
+.main{border-radius:6px;box-shadow:none;padding-top:32px}
+.main .doc-title{font-size:clamp(25px,2.2vw,33px);line-height:1.42;letter-spacing:.002em;text-wrap:balance;overflow-wrap:anywhere}
+h2{font-size:23px;line-height:1.55;text-wrap:pretty}a{color:var(--accent);text-underline-offset:3px;overflow-wrap:anywhere}
+figure.paper-fig{background:white;padding:12px;border-radius:5px}figure.paper-fig figcaption{text-align:left;font-size:13px;line-height:1.65;padding:5px 4px 0}
+.toc-nav a{padding:7px 8px}.toc-nav a.seen{background:#deeae4;color:#144d44}.meta-bar{display:none}
+.eyebrow{text-transform:none;letter-spacing:.08em;font-size:12px;line-height:1.6}
+.callout{font-size:15.5px}.callout-title{font-size:14px}.kpi-card{border-radius:4px;border:0;border-top:2px solid #c1d2cc;background:#f6f8f6;overflow-wrap:anywhere}
+.kpi-grid{margin:18px 0 20px}.kpi-val{font-family:var(--sans);font-variant-numeric:tabular-nums;font-size:21px}
+table{min-width:480px}td{overflow-wrap:anywhere}.table-wrap{overscroll-behavior-inline:contain}
+.lightbox-cap{max-height:15vh;overflow:auto;flex-shrink:0}.lightbox.open img{flex-shrink:0;max-height:76vh}
+@media(max-width:960px){.layout{display:flex;flex-direction:column;padding:10px;gap:12px}.sidebar,.main{width:100%}.sidebar{padding:0 6px;border:none}.toc-label{display:none}.toc-nav{flex-direction:row;overflow-x:auto;scrollbar-width:thin;gap:6px}.toc-nav a.toc-h2,.toc-nav a.toc-h3{margin:0;white-space:nowrap;flex-shrink:0;background:#ebece4;font-size:12px}.toc-nav a.seen{background:#d9e8e2}.main{padding:21px 16px 32px}.main .doc-title{font-size:23px}.eyebrow{font-size:11px;letter-spacing:.025em}.kpi-grid{gap:6px}.kpi-val{font-size:17px}.kpi-card{padding:9px}.kpi-grid .kpi-card:nth-child(3):last-child{grid-column:1/-1}.kpi-sub{font-size:11px}.kpi-lbl{font-size:12px}figure.paper-fig{padding:6px}h2{font-size:20px}.callout{padding:12px}body{font-size:15.5px}}
+@media print{body{background:white}.layout{display:block;padding:0}.sidebar{display:none}.main{padding:0;border:0}figure,.callout,details,table{break-inside:avoid}h2,h3{break-after:avoid}details>*{display:block!important}}
+</style>
+<style>.backlinks{display:flex;gap:12px;margin:0 0 14px;font:600 13px/1.6 system-ui;color:#23655d}.backlinks a{color:inherit;text-decoration:none}.backlinks a:hover{text-decoration:underline}
+html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script></head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="toc-label">Contents · 目录</div>
+    <nav class="toc-nav">
+      <a class="toc-h2" href="#1-搜索对象是一段选数代码">1. 搜索对象是一段选数代码</a>
+<a class="toc-h2" href="#2-数据和特征给了-agent-哪些判断依据">2. 数据和特征给了 agent 哪些判断依据</a>
+<a class="toc-h2" href="#3-代理训练怎样让搜索可执行">3. 代理训练怎样让搜索可执行</a>
+<a class="toc-h2" href="#4-学到的配方为什么有意思">4. 学到的配方为什么有意思</a>
+<a class="toc-h2" href="#5-主结果和消融应该怎样读">5. 主结果和消融应该怎样读</a>
+<a class="toc-h2" href="#6-评估边界与局限性">6. 评估边界与局限性</a>
+<a class="toc-h2" href="#7-给-rsi-的启发与两个问题">7. 给 RSI 的启发与两个问题</a>
+    </nav>
+  </aside>
+  <main class="main"><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div>
+    <div class="eyebrow">RSI  /  精读  05    ·    Data · 数据</div>
+    <h1 class="doc-title">AutoData · 筛选｜怎样搜索出比人工规则更好的预训练选数程序</h1>
+    <div class="meta-bar">
+      <span>Source: <code>AutoDataSelect_Reading_Note.md</code></span>
+      <span>SHA256: <code>1204f9f74e28</code></span>
+      <span>Rendered: 2026-12-20 03:55 UTC</span>
+      <span>点击任意原图可放大查看（Esc 关闭）</span>
+    </div>
+    <div class="kpi-grid" style="--kpi-cols:2"><div class="kpi-card"><div class="kpi-val">1,200</div><div class="kpi-lbl">候选选数程序</div><div class="kpi-sub">3 种 agent × 2 目标 × 200 步</div></div><div class="kpi-card"><div class="kpi-val">125M → 1.3B</div><div class="kpi-lbl">检验的模型范围</div><div class="kpi-sub">1.3B 时随机基线更优</div></div></div>
+    <div class="callout callout-info"><div class="callout-title">一句话总结</div><p>AutoData 让 agent 编写文档筛选程序，通过小模型的真实预训练结果反复改进配方，在固定 ClimbMix 语料上发现可迁移到部分更大模型的选数规则。</p></div>
+<p>Yan Meng、Dhruv Srikanth、Bingchen Zhao、Zhengyao Jiang、Yuxiang Wu，University of Amsterdam 与 Weco AI。原题 <em>AutoData: Agentic Search for Pre-training Data Selection</em>。<a href="https://arxiv.org/abs/2609.19754" target="_blank" rel="noopener noreferrer">论文原文</a>，本文依据 v1，arXiv 标注 2026-09-17，PDF 首页日期为 2026-09-18。</p>
+<h2 id="1-搜索对象是一段选数代码">1. 搜索对象是一段选数代码</h2>
+<p>预训练数据常经过质量分类、去重、困惑度过滤和领域混合。每项规则都合理，组合效果却难从直觉预测。AutoData 问的是，在同一个数据池和选数预算下，让 agent 搜索可执行程序，能否选出更有利于训练的子集。</p>
+<p>程序接收文档、文档特征与预算，返回文档索引。训练架构和超参数固定，结果反馈给 agent，下一轮修改评分、分层或随机选择逻辑。它继承 AIDE 的代码搜索思路，把搜索空间移到数据工程。改进对象是选数策略，模型本身的权重只在每轮代理训练中作为评价产物出现。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1324/713" loading="lazy" src="../figures/AutoDataSelect_fig1.png" alt="原图 1，PDF 第 2 页。agent 写 data_selection，训练代理模型，再读取验证分数。反馈来自实际训练，搜索并不限于修改固定领域混合权重。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 1，PDF 第 2 页。agent 写 data_selection，训练代理模型，再读取验证分数。反馈来自实际训练，搜索并不限于修改固定领域混合权重。</figcaption></figure>
+<p>例如，一条候选规则可能优先低困惑度文本，但这也会偏爱重复模板。下一条规则把低困惑度奖励限定在词汇多样性足够高时生效，再给不同主题保留名额。agent 可以改写这种条件交互，正是程序空间比一个筛选阈值更丰富的地方。</p>
+<h2 id="2-数据和特征给了-agent-哪些判断依据">2. 数据和特征给了 agent 哪些判断依据</h2>
+<p>底座是 NVIDIA ClimbMix，400B tokens 的英语预训练语料，共 6,542 个训练 shard、553,155,584 篇文档。它本身已经经过人工设计的筛选与重加权。研究因此是在高质量既有池上继续选数，不能直接推断对未经处理的全网数据同样有效。一个 shard 留作验证并从候选池排除。</p>
+<p>特征来自四条通路。词法特征包括 token 长度与 1 至 5 gram 的 distinct 比例，用于反映长度、重复和异常文本。WebOrganizer 给出主题和格式，两组各 24 类，形成 576 个联合类别。Qwen2.5-0.5B-Base 提供文档级 bits-per-byte，衡量参考分布下的可预测性。另在部分数据上用 Gemini-3-Flash 标注错误事实数、显式推理步骤数和无效推理步骤数。</p>
+<p>这些特征都是对文档的估计。低困惑度不等于高教学价值，LLM 判断的事实错误数也不等于权威真值。搜索能够利用信号组合，仍受制于信号本身包含的信息与偏差。</p>
+<h2 id="3-代理训练怎样让搜索可执行">3. 代理训练怎样让搜索可执行</h2>
+<p>全局预算为 14,374,266 篇文档，约占池中 2.6%。正文用“大约 2%”描述速度跑任务，实际实验应以这里的文档数为准，且文档占比不能直接换作 token 占比。所有方法首先选出同等数量文档，小规模训练再从各自的已选集合均匀抽样。</p>
+<p>逐轮评估从已选集合固定抽取 880,000 篇文档，训练 depth-8、125M 参数的 GPT-2 代理模型，训练量约 0.42B tokens。一次训练在一张 H100 上约十分钟。每个候选使用四个训练 seed，在四张 H100 上并行训练，保持所选子样本不变，以减小训练随机性。</p>
+<p>两个搜索目标各自运行。val-bpb 衡量 held-out ClimbMix 文本的语言建模效果，越低越好。CORE 汇总 22 个下游任务的 centered accuracy，越高越好。搜索采用 GPT-5.5、Claude-Opus-4.7 和 Gemini-3-Pro-Preview，各目标、各模型 200 步，总共 1,200 条候选配方。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1356/585" loading="lazy" src="../figures/AutoDataSelect_fig2.png" alt="原图 2，PDF 第 5 页。两张图对应分别优化 val-bpb 和 CORE 的独立搜索，纵轴方向相反。阶梯表示迄今最好候选，平台期没有证明搜索已找到全局最优。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 2，PDF 第 5 页。两张图对应分别优化 val-bpb 和 CORE 的独立搜索，纵轴方向相反。阶梯表示迄今最好候选，平台期没有证明搜索已找到全局最优。</figcaption></figure>
+<p>“隔夜搜索”描述的是给定硬件与调度下的实验。四 seed 提高稳定性也增加成本，若把每候选四次训练和十分钟量级简单相乘，1,200 个候选仅代理训练已是约 800 H100 GPU 小时的量级估算，还未计预计算特征和 agent。这个估算说明资源尺度，并非论文完整计费或统一墙钟报告。</p>
+<h2 id="4-学到的配方为什么有意思">4. 学到的配方为什么有意思</h2>
+<p>val-bpb 最佳配方先留三分之一预算作均匀随机 backbone，保障覆盖，剩余预算交给组合评分。词汇多样性、困惑度、长度和字符与 token 比率共同参与。困惑度项由多样性调制，避免低困惑度把大量模板文字推到前面。长度和密度则压低两端异常值。</p>
+<p>程序接着在主题与格式的联合单元内做 shrinkage centering，削弱高频类别在全局排名里的天然优势。最后把候选分为每组三个的小组，加入 Gumbel 噪声后每组选一篇。这相当于带温度的随机竞争，让高分文档更容易入选，同时保留多样性。</p>
+<p>CORE 最佳配方则保留一半随机骨架，用长度、密度、多样性和困惑度构造自适应评分，再把原始文档顺序中的邻近区块质量作为先验，叠加 Gumbel 噪声选取补充集合。两个目标找到的机制不同，也提醒读者下游评价偏好会改变配方。</p>
+<p>这里的机制可以理解为给“质量排序”加上覆盖保险。若一本教科书和十份相似网页都高分，纯 top-k 容易反复买入同类内容。随机骨架、类别内调整和随机竞争分别缓和这种集中。这是对程序作用的解释，不能单凭程序结构认定每一部分都具有独立的因果增益。</p>
+<h2 id="5-主结果和消融应该怎样读">5. 主结果和消融应该怎样读</h2>
+<p>主比较选取 125M 代理上两个目标各自最好的配方，再无重调迁移到五个模型规模。表 1 用三个训练 seed 报告均值与样本标准差，和搜索时四 seed 的评估设置不同。基线包括随机抽样、适配到 ClimbMix 的 DCLM、困惑度中段过滤以及按主题优化混合的 RegMix。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1340/983" loading="lazy" src="../figures/AutoDataSelect_table1.png" alt="原表 1，PDF 第 7 页。上半是 val-bpb，下半是 CORE。按列比较同规模，再看两个 AutoData 配方的差异。阴影与加粗分别承载统计比较和最好均值，不能合并解释。" onclick="openLightbox(this.src, this.alt)"><figcaption>原表 1，PDF 第 7 页。上半是 val-bpb，下半是 CORE。按列比较同规模，再看两个 AutoData 配方的差异。阴影与加粗分别承载统计比较和最好均值，不能合并解释。</figcaption></figure>
+<p>125M 的 val-bpb 最好配方为 0.9475，随机抽样为 0.9484。到 897M 时，CORE 目标配方得到最好 val-bpb 0.7334，直接优化 val-bpb 的配方为 0.7349，随机为 0.7346。到 1.3B，随机抽样的 0.7055 优于两个 AutoData 配方的 0.7064 和 0.7065。可迁移性在本实验里已有明确边界。</p>
+<p>CORE 也没有单调占优。125M 的 CORE 目标配方为 0.1142，随机为 0.1041。537M 时随机抽样 0.2053 高于两个 AutoData 配方。1.3B 时 CORE 目标配方均值为 0.2727，随机为 0.2609，但论文明确说明下游 CORE 收益未达统计显著。它支持值得探索的趋势，尚不足以声称普遍提高下游能力。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1324/519" loading="lazy" src="../figures/AutoDataSelect_table3.png" alt="原表 3，PDF 第 9 页。仅在有 LLM 标注的子池比较特征搜索空间。三个标注特征得到 0.95021，全部八种特征为 0.95048，特征越多并未自动更好。" onclick="openLightbox(this.src, this.alt)"><figcaption>原表 3，PDF 第 9 页。仅在有 LLM 标注的子池比较特征搜索空间。三个标注特征得到 0.95021，全部八种特征为 0.95048，特征越多并未自动更好。</figcaption></figure>
+<p>特征消融中，LLM 标注组优于单独的词法、困惑度或类别组。但“全部特征”并没有获胜，提示小预算搜索未必能有效利用更大的程序空间。这个结论限于该标注子池，不能拿其数值直接对比完整池主表。</p>
+<h2 id="6-评估边界与局限性">6. 评估边界与局限性</h2>
+<p>语料只有 ClimbMix，最大训练规模为 1.3B，跨语种、新数据源和前沿大模型仍待验证。代理指标影响找到的配方，两个目标并不总把另一个指标一起推高。固定验证数据参与 200 次自适应选择，跨规模和非优化指标能提供额外证据，却不能完全排除对代理评价的适应。</p>
+<p>程序搜索的灵活度伴随预算问题。特征预处理、LLM 标注、数据构建、代理训练和搜索调用均应算入实际代价。论文承认标注成本不小，尚没有证明比所有人工调参方案更省总预算。ClimbMix 已经经过强过滤，也解释了现成 DCLM 与困惑度规则在这里可能劣于随机，不能由此否定这些方法在其他数据池上的价值。</p>
+<h2 id="7-给-rsi-的启发与两个问题">7. 给 RSI 的启发与两个问题</h2>
+<p>我的判断是，这篇论文把“数据也是可搜索程序”说明得很完整。一次候选、一轮受控训练、一个可比较反馈，形成可检验的短回路。最有价值的产物也包括非单调结果，帮助判断代理模型的排序何时失效。</p>
+<p>但它处理预训练文档子集，未改写工具交互，也没有研究错误 assistant turn 的清洗。若要迁移到 post-training 轨迹筛写，先需重新定义轨迹级特征、合法改写域和训练代理，再验证选择偏好是否迁移。不能把这里的 val-bpb 规则直接移作工具轨迹质量标准。</p>
+<details><summary>为什么保留随机数据，选数就没有白做？</summary><p>随机骨架保障长尾和主题覆盖，剩余预算才承担偏向高价值数据的任务。有限特征可能遗漏某些文档的价值，保留随机部分可以降低把未知价值全部筛掉的风险。最终是否值得仍由固定预算训练后的表现决定。</p></details>
+<details><summary>为什么小模型找到的最好规则可能在大模型上失效？</summary><p>不同规模模型的能力、训练量与有效学习阶段不同，小模型觉得有用的难度和分布可能不再匹配大模型。表 1 的 1.3B 结果给出了这一边界的实际证据。更完整的系统需要检查跨规模排序，必要时更新代理。</p></details>
+  </main>
+</div>
+
+<div id="lightbox" class="lightbox" onclick="closeLightbox()">
+  <img id="lightbox-img" src="" alt="">
+  <div id="lightbox-cap" class="lightbox-cap"></div>
+</div>
+<script>
+function openLightbox(src, alt) {
+  document.getElementById('lightbox-img').src = src;
+  document.getElementById('lightbox-cap').textContent = alt || '';
+  document.getElementById('lightbox').classList.add('open');
+}
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeLightbox();
+});
+</script>
+<script>
+const links=[...document.querySelectorAll('.toc-nav a')],parts=links.map(a=>document.getElementById(decodeURIComponent(a.hash.slice(1))));
+function mark(){let i=parts.reduce((n,x,j)=>x&&x.getBoundingClientRect().top<125?j:n,0);links.forEach((a,j)=>a.classList.toggle('seen',i===j))}
+addEventListener('scroll',mark,{passive:true});mark();
+let folded=[];addEventListener('beforeprint',()=>{folded=[...document.querySelectorAll('details:not([open])')];folded.forEach(d=>d.open=true)});addEventListener('afterprint',()=>folded.forEach(d=>d.open=false));
+</script></body>
+</html>

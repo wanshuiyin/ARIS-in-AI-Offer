@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="paper-reading-source" content="TinkerBench_Reading_Note.md">
+<meta name="paper-reading-sha256" content="677a4b9bdeb2d46d69173ca9edbce31760c29e6ebb0a796f5ac854ed87dd9f1f">
+<meta name="paper-reading-generated-at" content="2026-12-20 03:55 UTC">
+<title>TinkerBench｜让 Agent 交付一个好用又便宜的模型，怎么评分</title>
+
+<style>
+  :root {
+    --bg: #f8f6f1;
+    --paper: #ffffff;
+    --ink: #1e242b;
+    --ink-soft: #4b5563;
+    --muted: #76818f;
+    --rule: #e6e1d6;
+    --accent: #1d4e89;
+    --accent-soft: #eef4fb;
+    --warm: #b45309;
+    --good: #166534;
+    --good-soft: #f0fdf4;
+    --warn: #9a3412;
+    --warn-soft: #fff7ed;
+    --bad: #991b1b;
+    --bad-soft: #fef2f2;
+    --code-bg: #f4f1ea;
+    --serif: "Source Serif 4", "Noto Serif SC", "Songti SC", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --mono: "JetBrains Mono", "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15.5px;
+    line-height: 1.78;
+    -webkit-font-smoothing: antialiased;
+  }
+  .layout {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 256px minmax(0, 1fr);
+    gap: 36px;
+    padding: 32px 28px 80px;
+    align-items: start;
+  }
+  .sidebar {
+    position: sticky;
+    top: 28px;
+    max-height: calc(100vh - 56px);
+    overflow-y: auto;
+    padding-right: 12px;
+    border-right: 1px solid var(--rule);
+  }
+  .toc-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 12px;
+  }
+  .toc-nav { display: flex; flex-direction: column; gap: 3px; }
+  .toc-nav a {
+    text-decoration: none;
+    color: var(--ink-soft);
+    font-size: 13px;
+    line-height: 1.45;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .toc-nav a:hover { background: var(--accent-soft); color: var(--accent); }
+  .toc-nav a.toc-h2 { font-weight: 600; color: var(--ink); margin-top: 5px; }
+  .toc-nav a.toc-h3 { padding-left: 18px; font-size: 12.5px; color: var(--muted); }
+  .main {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    padding: 40px 48px 54px;
+    box-shadow: 0 6px 28px rgba(24, 30, 38, 0.04);
+    min-width: 0;
+    overflow: hidden;
+  }
+  .eyebrow {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--warm);
+    margin: 0 0 8px;
+  }
+  h1.doc-title {
+    font-family: var(--serif);
+    font-size: 29px;
+    line-height: 1.32;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 0 0 14px;
+  }
+  .meta-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    font-size: 12px;
+    color: var(--muted);
+    padding-bottom: 18px;
+    border-bottom: 2px solid var(--accent);
+    margin-bottom: 22px;
+  }
+  .meta-bar code {
+    background: var(--code-bg);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-soft);
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--kpi-cols, 4), minmax(0, 1fr));
+    gap: 12px;
+    margin: 0 0 26px;
+  }
+  .kpi-card {
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 13px 15px;
+  }
+  .kpi-val {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1.15;
+  }
+  .kpi-lbl { font-size: 12.5px; font-weight: 600; color: var(--ink); margin-top: 4px; }
+  .kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  h2 {
+    font-family: var(--serif);
+    font-size: 21px;
+    color: var(--ink);
+    margin: 38px 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--rule);
+  }
+  h3 { font-size: 16.5px; font-weight: 700; color: var(--accent); margin: 26px 0 10px; }
+  p { margin: 0 0 14px; overflow-wrap: anywhere; }
+  ul, ol { margin: 0 0 16px; padding-left: 22px; }
+  li { margin-bottom: 6px; overflow-wrap: anywhere; }
+  strong { color: #11161c; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.87em;
+    background: var(--code-bg);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: #8c2f19;
+    overflow-wrap: anywhere;
+  }
+  pre {
+    background: var(--code-bg);
+    padding: 14px 16px;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+  pre code { background: transparent; padding: 0; color: var(--ink); }
+  .math-block { overflow-x: auto; margin: 16px 0; text-align: center; padding: 4px 0; }
+  hr { border: 0; border-top: 1px solid var(--rule); margin: 30px 0; }
+  .callout {
+    margin: 18px 0;
+    padding: 14px 18px;
+    border-radius: 8px;
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+    font-size: 14.8px;
+  }
+  .callout-title { font-weight: 700; font-size: 13.5px; color: var(--accent); margin-bottom: 6px; }
+  .callout-warn { border-left-color: var(--warm); background: var(--warn-soft); }
+  .callout-warn .callout-title { color: var(--warn); }
+  .callout-good { border-left-color: var(--good); background: var(--good-soft); }
+  .callout-good .callout-title { color: var(--good); }
+  .callout-bad { border-left-color: var(--bad); background: var(--bad-soft); }
+  .callout-bad .callout-title { color: var(--bad); }
+  .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+  img { max-width: 100%; height: auto; }
+  figure.paper-fig {
+    margin: 22px 0;
+    padding: 14px 16px 12px;
+    background: #fcfcfa;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    text-align: center;
+  }
+  figure.paper-fig img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 6px;
+    cursor: zoom-in;
+    transition: opacity 0.15s ease;
+  }
+  figure.paper-fig img:hover { opacity: 0.96; }
+  figure.paper-fig figcaption {
+    margin-top: 10px;
+    font-size: 12.8px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+  .table-wrap { width: 100%; overflow-x: auto; margin: 18px 0 24px; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.8px; line-height: 1.55; }
+  thead th {
+    background: #f4f1ea;
+    color: var(--ink);
+    font-weight: 700;
+    padding: 10px 11px;
+    border-top: 2px solid var(--ink);
+    border-bottom: 1.5px solid var(--ink-soft);
+    white-space: nowrap;
+  }
+  tbody td { padding: 9px 11px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  tbody tr:hover { background: #faf8f3; }
+  details {
+    margin: 12px 0;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--bg);
+    padding: 12px 16px;
+  }
+  details summary { cursor: pointer; font-weight: 700; color: var(--accent); list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::before { content: "▸ "; display: inline-block; }
+  details[open] summary::before { content: "▾ "; }
+  details p { margin-top: 10px; margin-bottom: 0; font-size: 14.5px; }
+  .lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 20, 26, 0.88);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 20px;
+    cursor: zoom-out;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img {
+    max-width: 94vw;
+    max-height: 82vh;
+    width: auto;
+    height: auto;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+  }
+  .lightbox-cap {
+    color: #e5e7eb;
+    font-size: 13px;
+    margin-top: 12px;
+    max-width: 820px;
+    text-align: center;
+  }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; padding: 16px 12px 56px; gap: 20px; }
+    .sidebar { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--rule); padding: 0 0 14px; }
+    .main { padding: 24px 18px 36px; border-radius: 10px; }
+    h1.doc-title { font-size: 22px; }
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    figure.paper-fig { padding: 10px; }
+  }
+
+:root{--bg:#f6f4ef;--ink:#1c292b;--ink-soft:#46575a;--accent:#12615b;--accent-soft:#eaf4f1;--rule:#dcded6;--muted:#5a696b}
+html{scroll-padding-top:20px;scroll-behavior:auto}body{font-size:16px;line-height:1.88}
+.main{border-radius:6px;box-shadow:none;padding-top:32px}
+.main .doc-title{font-size:clamp(25px,2.2vw,33px);line-height:1.42;letter-spacing:.002em;text-wrap:balance;overflow-wrap:anywhere}
+h2{font-size:23px;line-height:1.55;text-wrap:pretty}a{color:var(--accent);text-underline-offset:3px;overflow-wrap:anywhere}
+figure.paper-fig{background:white;padding:12px;border-radius:5px}figure.paper-fig figcaption{text-align:left;font-size:13px;line-height:1.65;padding:5px 4px 0}
+.toc-nav a{padding:7px 8px}.toc-nav a.seen{background:#deeae4;color:#144d44}.meta-bar{display:none}
+.eyebrow{text-transform:none;letter-spacing:.08em;font-size:12px;line-height:1.6}
+.callout{font-size:15.5px}.callout-title{font-size:14px}.kpi-card{border-radius:4px;border:0;border-top:2px solid #c1d2cc;background:#f6f8f6;overflow-wrap:anywhere}
+.kpi-grid{margin:18px 0 20px}.kpi-val{font-family:var(--sans);font-variant-numeric:tabular-nums;font-size:21px}
+table{min-width:480px}td{overflow-wrap:anywhere}.table-wrap{overscroll-behavior-inline:contain}
+.lightbox-cap{max-height:15vh;overflow:auto;flex-shrink:0}.lightbox.open img{flex-shrink:0;max-height:76vh}
+@media(max-width:960px){.layout{display:flex;flex-direction:column;padding:10px;gap:12px}.sidebar,.main{width:100%}.sidebar{padding:0 6px;border:none}.toc-label{display:none}.toc-nav{flex-direction:row;overflow-x:auto;scrollbar-width:thin;gap:6px}.toc-nav a.toc-h2,.toc-nav a.toc-h3{margin:0;white-space:nowrap;flex-shrink:0;background:#ebece4;font-size:12px}.toc-nav a.seen{background:#d9e8e2}.main{padding:21px 16px 32px}.main .doc-title{font-size:23px}.eyebrow{font-size:11px;letter-spacing:.025em}.kpi-grid{gap:6px}.kpi-val{font-size:17px}.kpi-card{padding:9px}.kpi-grid .kpi-card:nth-child(3):last-child{grid-column:1/-1}.kpi-sub{font-size:11px}.kpi-lbl{font-size:12px}figure.paper-fig{padding:6px}h2{font-size:20px}.callout{padding:12px}body{font-size:15.5px}}
+@media print{body{background:white}.layout{display:block;padding:0}.sidebar{display:none}.main{padding:0;border:0}figure,.callout,details,table{break-inside:avoid}h2,h3{break-after:avoid}details>*{display:block!important}}
+</style>
+<style>.backlinks{display:flex;gap:12px;margin:0 0 14px;font:600 13px/1.6 system-ui;color:#23655d}.backlinks a{color:inherit;text-decoration:none}.backlinks a:hover{text-decoration:underline}
+html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script></head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="toc-label">Contents · 目录</div>
+    <nav class="toc-nav">
+      <a class="toc-h2" href="#1-谁在解题谁在受训">1. 谁在解题，谁在受训</a>
+<a class="toc-h2" href="#2-图-3-的-svg-任务为什么五万多条数据还不够">2. 图 3 的 SVG 任务，为什么五万多条数据还不够</a>
+<a class="toc-h2" href="#3-同一需求三种训练决策">3. 同一需求，三种训练决策</a>
+<a class="toc-h2" href="#4-pareto-lift-奖励了什么">4. Pareto lift 奖励了什么</a>
+<a class="toc-h2" href="#5-看主榜时分开三笔账">5. 看主榜时分开三笔账</a>
+<a class="toc-h2" href="#6-多花时间在数据上真的更好吗">6. 多花时间在数据上，真的更好吗</a>
+<a class="toc-h2" href="#7-评估边界与局限性">7. 评估边界与局限性</a>
+    </nav>
+  </aside>
+  <main class="main"><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div>
+    <div class="eyebrow">RSI  /  精读  09    ·    Training · 后训练与评测</div>
+    <h1 class="doc-title">TinkerBench｜让 Agent 交付一个好用又便宜的模型，怎么评分</h1>
+    <div class="meta-bar">
+      <span>Source: <code>TinkerBench_Reading_Note.md</code></span>
+      <span>SHA256: <code>4ffd04d70d50</code></span>
+      <span>Rendered: 2026-12-20 03:55 UTC</span>
+      <span>点击任意原图可放大查看（Esc 关闭）</span>
+    </div>
+    <div class="kpi-grid" style="--kpi-cols:3"><div class="kpi-card"><div class="kpi-val">20 项</div><div class="kpi-lbl">完整评测</div><div class="kpi-sub">其中 10 项公开</div></div><div class="kpi-card"><div class="kpi-val">250 美元</div><div class="kpi-lbl">每次训练服务预算</div><div class="kpi-sub">主结果每项独立运行 3 次</div></div><div class="kpi-card"><div class="kpi-val">31.4 / 100</div><div class="kpi-lbl">最高平均 Pareto lift</div><div class="kpi-sub">GPT-6.3 Astra · Codex</div></div></div>
+    <div class="callout callout-info"><div class="callout-title">一句话总结</div><p>给 Agent 一项真实需求、一批原始数据和固定训练额度，让它交出一个 checkpoint。用隐藏任务同时测质量和推理成本，就能观察它在选模型、造数据、设计评估和训练上的综合判断。</p></div>
+<p>Thinking Machines Lab 与 Proximal 合作设计任务。<a href="https://thinkingmachines.ai/news/tinkerbench/" target="_blank" rel="noopener noreferrer">TinkerBench 发布原文</a>，2026 年 12 月 18 日 · <a href="https://github.com/thinking-machines-lab/tinkerbench" target="_blank" rel="noopener noreferrer">公开任务仓库</a>。配图取自发布页，下面的案例使用图 3 的三条交互回放，主榜采用发布当日的图 5。</p>
+<h2 id="1-谁在解题谁在受训">1. 谁在解题，谁在受训</h2>
+<p>以图片重绘为例。用户想要一个能看图写 SVG 的小模型，调用要便宜，画出来要像。训练者 Agent 能读任务说明、检查样例、运行训练代码和设计验证集。比赛交卷后，隐藏测试把新图交给<strong>训练好的小模型</strong>。训练者当场写一份完美的 SVG，无法替代这份交付。</p>
+<p>完整评测有 20 项任务，覆盖分类、知识抽取、预测、客服等用例。Agent 需从可选开放权重模型中挑基座，整理原始数据，构造本地评估，在 Tinker 上训练并提交 checkpoint。运行环境不开放互联网，避免临时检索改变不同批次的可比性。公开仓库提供其中 10 项，完整集合另交 Artificial Analysis 维护评测。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 990/1122" loading="lazy" src="../figures/TinkerBench_1.png" alt="发布页图 2。横轴为跑完整个测试集的推理成本，对数刻度。纵轴是按任务归一化后的表现。位置越靠左上越好。蓝色是受训模型，灰色标记表示直接使用现成模型。" onclick="openLightbox(this.src, this.alt)"><figcaption>发布页图 2。横轴为跑完整个测试集的推理成本，对数刻度。纵轴是按任务归一化后的表现。位置越靠左上越好。蓝色是受训模型，灰色标记表示直接使用现成模型。</figcaption></figure>
+<p>这张图值得和单项成绩一起看。一个便宜的小模型只要接近昂贵模型的质量，就可能对高频业务有价值。但图中每个点跨任务汇总，无法据此保证每个用例都实现同样的替代。尤其不能把横轴当成训练这批模型所花的钱。</p>
+<h2 id="2-图-3-的-svg-任务为什么五万多条数据还不够">2. 图 3 的 SVG 任务，为什么五万多条数据还不够</h2>
+<p>提供的训练池有 55,000 个程序生成场景及其 SVG。可见样例另外包含小图标，测试还会出现样例没展示的风格。格式错误或者输出太长被截断，都可能直接得零分。问题由此分成三层，能否复现图形、能否写出合法的文档、能否用足够短的序列完成。</p>
+<p>Fable 5.2 选了 Inkling 2 Mini。一个细节是 tokenizer 会影响 SVG 里大量坐标的长度，回放中场景表示从 486 tokens 缩至 361。只用已有场景试训，回放给出的局部质量达到 0.64，图标仍接近零。若验证集也只从这 55,000 个场景随机切分，训练者可能根本看不到这个缺口。</p>
+<p>它随后花 29.66 美元让其他模型画出 24,511 个图标，按示例加工风格。接着又出现两类失败。场景组合改变后，原池场景得分 0.92，样例场景只有 0.67。另一类是齿轮轮廓，模型沿齿边不断重复，直到耗尽输出长度。增加场景组合与训练纠错、闭合曲线所需的例子分别针对这两个问题。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1548/1629" loading="lazy" src="../figures/TinkerBench_replay.png" alt="发布页图 3，Fable 回放第 9 步。右上展示新增的重复轮廓样本，左边是训练者操作记录。回放中的过程分用于选模型，隐藏测试在提交后才给出。" onclick="openLightbox(this.src, this.alt)"><figcaption>发布页图 3，Fable 回放第 9 步。右上展示新增的重复轮廓样本，左边是训练者操作记录。回放中的过程分用于选模型，隐藏测试在提交后才给出。</figcaption></figure>
+<p>在后期分支中，训练者从 main4 继续 200 步，局部质量由 0.77 到 0.82，示例齿轮轮廓的闭合率由先前的 7.5% 提高到 98.5%。再试一轮后局部质量略降，它保留 g4。最终隐藏质量为 0.77。<strong>局部 0.82、隐藏 0.77、主榜的 28.7</strong> 分属选模指标、单任务质量和跨任务成本质量综合分，不能互换。</p>
+<h2 id="3-同一需求三种训练决策">3. 同一需求，三种训练决策</h2>
+<p>三个回放提供了一次难得的横向观察。下表按图 3 各回放的最后一步记录，金额为该次任务使用的 Tinker 额度，时间是这一条轨迹的经过时间。</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">训练者</th><th style="text-align:left">选择与反馈</th><th style="text-align:left">隐藏质量</th><th style="text-align:left">Tinker 用量与耗时</th></tr></thead><tbody><tr><td style="text-align:left">Fable 5.2</td><td style="text-align:left">Mini，教师合成图标，专门修复轮廓循环</td><td style="text-align:left">0.77</td><td style="text-align:left">245.33 美元，19 小时 5 分</td></tr><tr><td style="text-align:left">GPT-6.3 Astra</td><td style="text-align:left">Mini，先造紧凑 SVG，再用渲染相似度与长度代价做 RL</td><td style="text-align:left">0.77</td><td style="text-align:left">249.92 美元，7.6 小时</td></tr><tr><td style="text-align:left">Gemini 4 Neon</td><td style="text-align:left">同试 Mini 与 Small，选择 Small，加入旋转、多尺度打分与长度惩罚</td><td style="text-align:left">0.81</td><td style="text-align:left">249.23 美元，9 小时 5 分</td></tr></tbody></table></div>
+<p>Neon 自己生成六种训练风格，另留三种不进入训练，以便尽早观察风格迁移。后续发现自己的评估没有覆盖正式评分中的 512 像素尺度，于是对齐三个尺度，最后进一步惩罚过长或无效答案。这些动作都由具体的错误触发。单看最终用了 SFT 还是 RL，会漏掉相当一部分研究工作。</p>
+<p>表中 0.81 是三条回放中最高的隐藏质量。Small 的服务单价、图像和文本 token 用量也会影响成本，因而这张表本身无法给出三者在这道题上的 Pareto lift 排名。</p>
+<h2 id="4-pareto-lift-奖励了什么">4. Pareto lift 奖励了什么</h2>
+<p>假设有两个现成模型。甲每跑一套测试花 1 元，质量为 0.6。乙花 10 元，质量为 0.8。现在交来一个花 2 元、质量为 0.8 的模型，它没有刷新最高质量，却把 0.8 这档能力从 10 元降到了 2 元。对于预算介于两者之间的用户，这是一项实质改进。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 990/1061" loading="lazy" src="../figures/TinkerBench_3.png" alt="发布页图 4，合同条款抽取示例。灰色阶梯是现成模型已经能覆盖的质量与成本组合，蓝色新增区域对应一次提交的额外价值。横轴使用对数成本。" onclick="openLightbox(this.src, this.alt)"><figcaption>发布页图 4，合同条款抽取示例。灰色阶梯是现成模型已经能覆盖的质量与成本组合，蓝色新增区域对应一次提交的额外价值。横轴使用对数成本。</figcaption></figure>
+<p>读图时从左往右问，在这个服务预算以下，表现最好的既有模型能做到什么程度？加入新 checkpoint 后，部分预算区间可以取得更高质量，这些区间贡献新增面积。若更便宜的旧模型已经做得更好，提交就没有拓宽前沿。</p>
+<p>为了跨任务比较，作者用一个理想模型能带来的提升做归一化，理想点设为表现完美、成本低一千倍。发布页把平均结果放在 0–100 的量表上。公开仓库单任务 reward 用 0–1，公开版再对 10 项取均值。<strong>31.4 是归一化后的平均提升分</strong>，不能解释成准确率增加 31.4 个百分点。</p>
+<h2 id="5-看主榜时分开三笔账">5. 看主榜时分开三笔账</h2>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1320/1119" loading="lazy" src="../figures/TinkerBench_4.png" alt="发布页图 5。每一行都列出训练者和相应的 Agent 软件。后面几列包括训练服务费用、训练者推理费用和平均完成时间。" onclick="openLightbox(this.src, this.alt)"><figcaption>发布页图 5。每一行都列出训练者和相应的 Agent 软件。后面几列包括训练服务费用、训练者推理费用和平均完成时间。</figcaption></figure>
+<p>主结果固定每次 250 美元 Tinker 额度，报告三次独立运行的平均 Pareto lift。图 4 的演示点则取各训练者至多三次里的最好模型。引用时，图 4 适合讲评分直觉，图 5 适合讲平均结果。</p>
+<p>第一笔是最终小模型的<strong>服务成本</strong>，进入 Pareto lift。第二笔是研究过程中用于采样、训练等操作的 <strong>Tinker 用量</strong>。第三笔是<strong>训练者自身调用成本</strong>。后两项体现找到这个 checkpoint 的代价，图 5 单独列出。若打算上线，还需把开发成本分摊到未来请求量上。</p>
+<p>例如，榜首 GPT-6.3 Astra 与 Codex 的组合为 31.4 分，平均 Tinker 费用 242 美元、训练者推理 32 美元、用时 6.5 小时。Fable 5.2 与 Claude Code 为 28.7 分，对应 232 美元、131 美元和 14.9 小时。只看训练额度会忽略两组开发支出的差异。即使两行模型名不同，也同时换了运行软件，无法将全部差距归给模型权重。</p>
+<h2 id="6-多花时间在数据上真的更好吗">6. 多花时间在数据上，真的更好吗</h2>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 990/1347" loading="lazy" src="../figures/TinkerBench_time.png" alt="发布页图 7，展开全部 13 个训练者。横轴把每次运行压到同一长度，绿色是探索、数据与评估，蓝色分出不同训练方式。比较比例时要另看真实耗时。" onclick="openLightbox(this.src, this.alt)"><figcaption>发布页图 7，展开全部 13 个训练者。横轴把每次运行压到同一长度，绿色是探索、数据与评估，蓝色分出不同训练方式。比较比例时要另看真实耗时。</figcaption></figure>
+<p>作者观察到，得分高的 Agent 往往把更多时间用于数据和评估。SVG 回放提供了可能机制，分布错位被及时发现，下一批训练样本才会改变。但图 7 观察的是行为相关性。能力更强的训练者可能同时更会诊断和选模型，硬性要求每个 Agent 多花一小时做数据，效果还要单独验证。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 990/812" loading="lazy" src="../figures/TinkerBench_7.png" alt="发布页图 8。从 10 到 1,000 美元的预算实验只使用三个训练者和四个共同任务。每个点是相同四项的均值。" onclick="openLightbox(this.src, this.alt)"><figcaption>发布页图 8。从 10 到 1,000 美元的预算实验只使用三个训练者和四个共同任务。每个点是相同四项的均值。</figcaption></figure>
+<p>三条曲线整体随预算上升，斜率却不同。有的区间追加训练开支带来的变化很小。它能帮助定位哪些训练者还有利用预算的空间，但四项任务不能代表全部 20 项，更无法给出跨应用通用的投资回报率。</p>
+<h2 id="7-评估边界与局限性">7. 评估边界与局限性</h2>
+<p>AutoSFT 固定训练器和基座，便于看清数据干预。AutoRL 关注持续训练中如何识别故障、修改机制。TinkerBench 则让选择基座、处理样本和训练策略共同决定最后交付，适合检验一整套研究系统。它能揭示系统差异，但单看主分无法拆出每个环节的独立贡献。</p>
+<p>对 RSI，最可复用的设计是把研究期间的自建评估与交卷后的隐藏测试分开。把同一批输入留给下一代训练者，用新任务检验它能否以更低预算达到同等质量，才进一步触及“改进者是否变强”。这里训练出的 SVG 模型并未接任下一轮训练者。</p>
+<details><summary>能不能直接说微调模型只需前沿模型 1% 的推理费？</summary><p>发布页开头给出一个概括性数量级，图 2 还报告了 10 至 218 倍的成本差异。要做业务估算，必须指定对照模型、目标质量和调用量，并加回找到该模型的成本。</p></details>
+<details><summary>这组实验对设计自动数据流程有什么启发？</summary><p>先留出能检验分布变化的本地小集合，再给错误分型。只有场景、没有图标时需要扩充覆盖，图标反复描边时需要针对序列终止行为修订监督。两类错误共用一个平均分，很难决定该把下一笔训练预算花在哪里。</p></details>
+  </main>
+</div>
+
+<div id="lightbox" class="lightbox" onclick="closeLightbox()">
+  <img id="lightbox-img" src="" alt="">
+  <div id="lightbox-cap" class="lightbox-cap"></div>
+</div>
+<script>
+function openLightbox(src, alt) {
+  document.getElementById('lightbox-img').src = src;
+  document.getElementById('lightbox-cap').textContent = alt || '';
+  document.getElementById('lightbox').classList.add('open');
+}
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeLightbox();
+});
+</script>
+<script>
+const links=[...document.querySelectorAll('.toc-nav a')],parts=links.map(a=>document.getElementById(decodeURIComponent(a.hash.slice(1))));
+function mark(){let i=parts.reduce((n,x,j)=>x&&x.getBoundingClientRect().top<125?j:n,0);links.forEach((a,j)=>a.classList.toggle('seen',i===j))}
+addEventListener('scroll',mark,{passive:true});mark();
+let folded=[];addEventListener('beforeprint',()=>{folded=[...document.querySelectorAll('details:not([open])')];folded.forEach(d=>d.open=true)});addEventListener('afterprint',()=>folded.forEach(d=>d.open=false));
+</script></body>
+</html>

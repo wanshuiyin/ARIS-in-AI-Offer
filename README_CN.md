@@ -14,7 +14,7 @@
 
 [🧠 General / 基础](#-general--基础) · [🎯 Post-Training & Reasoning](#-post-training--reasoning) · [🏛️ LLM Architecture & Systems](#-llm-architecture--systems) · [🌊 Generative Models — 理论 & Tokenizers](#-generative-models--理论--tokenizers) · [🎨 Generation Systems（图像 / 视频 / 3D / Diffusion 后训练）](#-generation-systems--图像--视频--3d--diffusion-后训练) · [👁️ Multimodal](#-multimodal) · [🤖 Agents](#-agents) · [🦾 Embodied AI & World Models / 具身与世界模型](#-embodied-ai--world-models--具身与世界模型)
 
-或浏览完整 [📚 教程清单 ↓](#-教程清单) · 跳到 [🌐 ARIS-Homepage ↓](#-aris-homepage--fact-checked-学术主页生成器)。
+浏览 [📝 Blog 清单 ↓](#-blog-清单) · [📚 教程清单 ↓](#-教程清单) · 跳到 [🌐 ARIS-Homepage ↓](#-aris-homepage--fact-checked-学术主页生成器)。
 
 [![Stars](https://img.shields.io/github/stars/wanshuiyin/Auto-claude-code-research-in-sleep?style=flat&logo=github&logoColor=white&color=gold&label=ARIS%20Stars)](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep/stargazers) · [![arXiv](https://img.shields.io/badge/arXiv-2605.03042-b31b1b?style=flat&logo=arxiv)](https://huggingface.co/papers/2605.03042) · [![HF Daily #1](https://img.shields.io/badge/HF%20Daily%20Papers-%231-yellow?style=flat)](https://huggingface.co/papers/2605.03042) · [![PaperWeekly](https://img.shields.io/badge/Featured%20on-PaperWeekly-red?style=flat)](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep) · [![awesome-agent-skills](https://img.shields.io/badge/Featured%20in-awesome--agent--skills-blue?style=flat&logo=github)](https://github.com/VoltAgent/awesome-agent-skills) · [![Project of the Day](https://img.shields.io/badge/AI%20Digital%20Crew-Project%20of%20the%20Day-orange?style=flat)](https://aidigitalcrew.com)
 
@@ -68,6 +68,7 @@
 
 ## 📢 最新动态
 
+- **2026-12-20** — 📝 [**RSI 为什么应当被视作基础建设？**](https://wanshuiyin.github.io/ARIS-in-AI-Offer/blogs/rsi_as_infrastructure.html?lang=zh) 从 Agent 改写自己的 Harness 讲起，追踪一次模型缺陷如何影响造题、训练与独立评估。附 [12 篇双语精读](https://wanshuiyin.github.io/ARIS-in-AI-Offer/blogs/rsi/index.html?lang=zh) 和 24 页交互图表演示。
 - **2026-09-11** — ![NEW](https://img.shields.io/badge/NEW-red?style=flat-square) 🌍 **第 35 篇 World Models + 3D 生成、量化两篇的 2025–26 刷新** —— 来自群里的反馈（「3D 和 WM 有点少/老」「quant 主流用 PTQ 和 QAT」）。**World Models** 是新篇，刻意做了筛选——只收有影响力、有代表性、大组出品、优先开源权重的工作，入选标准写在文里，著名但未入选的逐条给理由：latent dynamics（RSSM → Dreamer v1–4、MuZero、TD-MPC2）· JEPA（I-/V-JEPA、V-JEPA 2/2.1、DINO-WM）· 生成式与交互式（Genie → Genie 3、GameNGen、Cosmos 1→3、Matrix-Game 3.0、Atlas）· 具身三条路 · 评测与定义之争。**3D** 补上 feed-forward 重建（DUSt3R → VGGT → MapAnything / DA3，含置信度损失推导）、feed-forward 3DGS、原生 mesh 生成（MeshGPT → Meshtron，token 预算）、按 latent 表示轴重写的 TRELLIS.2 / Hunyuan3D 2.x、部件级与 sim-ready 资产；五道重复的 L3 题换掉。**量化** §10 围绕 QAT 重写：PACT/LSQ 推导、ParetoQ、Gemma 3/4 官方 QAT 权重、Apple 端侧 2 bpw、DeepSeek FP8 / NVFP4 / MXFP8 训练配方——以及 2026 年的 PTQ-vs-QAT 取舍，成本给出处不给断言。全部双语；新增可运行 [`code/world_models_toy.py`](docs/tutorials/code/world_models_toy.py)（RSSM balanced-KL 不动点、JEPA 捷径、gridworld LAM，断言对解析解）。文献调研 fan-out 给 Opus 5、每个 arXiv ID 逐一 fetch 核实；稿子由 gpt-6-astra xhigh 各审 2–3 轮。[`world_models_tutorial.html`](docs/tutorials/world_models_tutorial.html)。
 - **2026-09-10** — ![NEW](https://img.shields.io/badge/NEW-red?style=flat-square) 🎯 **第 34 篇：现代 Diffusion 后训练 —— Flow-GRPO · DGPO · DiffusionNFT** —— 2025 年 flow-matching 文生图的三种在线 RL 方法，按唯一的分岔点组织：reward 怎么进梯度——保边缘 SDE 上的逐步策略梯度、组级 DPO 的 $\log Z$ 抵消、前向过程上的反射双支回归。Flow-GRPO 从 Diffusion Post-Training 那篇迁出，顺手修正了 reverse SDE 的符号和闭式 KL。**双语**，附可运行脚本（[`code/diffusion_online_rl.py`](docs/tutorials/code/diffusion_online_rl.py)——保边缘、NFT 更新方向、DGPO 权重平衡三个解析核验）和 25 高频题。起草前先过设计审（64 条护栏），再三轮复审，全程 gpt-6-astra xhigh。[`modern_diffusion_post_training_tutorial.html`](docs/tutorials/modern_diffusion_post_training_tutorial.html)。
 <details>
@@ -101,10 +102,11 @@
 
 ## 📝 Blog 清单
 
-长文技术 blog —— 手写、跨模型审过；不走受审的 `/render-html` 管线（图表版权归原作者，注明来源使用）。
+这里收录长篇技术文章和组会分享。各篇采用独立版式，引用图表的版权归原作者所有。
 
 | Blog | 内容 | |
 |---|---|---|
+| **RSI 为什么应当被视作基础建设？**（中英双语） | Harness · AutoData · AutoTraining · AutoInfra · 12 篇精读与 24 页交互演示 | [📖 中文](https://wanshuiyin.github.io/ARIS-in-AI-Offer/blogs/rsi_as_infrastructure.html?lang=zh) · [EN](https://wanshuiyin.github.io/ARIS-in-AI-Offer/blogs/rsi_as_infrastructure.html?lang=en) · [精读目录](https://wanshuiyin.github.io/ARIS-in-AI-Offer/blogs/rsi/index.html?lang=zh) |
 | **NVIDIA Cosmos 3 —— MoT 架构深度导读**（中文） | omnimodal world model · Mixture-of-Transformers · 138 页 Cosmos 3 technical report 精读 | [📄 阅读](https://wanshuiyin.github.io/ARIS-in-AI-Offer/blogs/cosmos3_mot_guide.html) |
 | **Continuous DLM 综述 —— 表征视角**（中文） | 从表征视角看连续扩散语言模型 · ELF / 字节 Cola-DLM / Flow-Matching 家族（2026 上半年） | [📄 阅读](https://wanshuiyin.github.io/ARIS-in-AI-Offer/blogs/continuous_dlm_representation_perspective.html) |
 | **扩散 × 表征 × 流形**（中文） | 图像/视频扩散的「借表征 / 用流形」两条脉络 · SSL / Consistency / REPA / RAE / JiT / V-JEPA2 · 与 continuous DLM 互引 | [📄 阅读](https://wanshuiyin.github.io/ARIS-in-AI-Offer/blogs/diffusion_representation_manifold.html) |

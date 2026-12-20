@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="paper-reading-source" content="AutoDataWeb_Reading_Note.md">
+<meta name="paper-reading-sha256" content="00254f8bd567911dc7d2c0901b11b34a1987dbaa198db7c93c2f81f61ce176d5">
+<meta name="paper-reading-generated-at" content="2026-12-20 03:55 UTC">
+<title>AutoData · 采集｜一句数据需求怎样变成可执行的网页采集程序</title>
+
+<style>
+  :root {
+    --bg: #f8f6f1;
+    --paper: #ffffff;
+    --ink: #1e242b;
+    --ink-soft: #4b5563;
+    --muted: #76818f;
+    --rule: #e6e1d6;
+    --accent: #1d4e89;
+    --accent-soft: #eef4fb;
+    --warm: #b45309;
+    --good: #166534;
+    --good-soft: #f0fdf4;
+    --warn: #9a3412;
+    --warn-soft: #fff7ed;
+    --bad: #991b1b;
+    --bad-soft: #fef2f2;
+    --code-bg: #f4f1ea;
+    --serif: "Source Serif 4", "Noto Serif SC", "Songti SC", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --mono: "JetBrains Mono", "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15.5px;
+    line-height: 1.78;
+    -webkit-font-smoothing: antialiased;
+  }
+  .layout {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 256px minmax(0, 1fr);
+    gap: 36px;
+    padding: 32px 28px 80px;
+    align-items: start;
+  }
+  .sidebar {
+    position: sticky;
+    top: 28px;
+    max-height: calc(100vh - 56px);
+    overflow-y: auto;
+    padding-right: 12px;
+    border-right: 1px solid var(--rule);
+  }
+  .toc-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 12px;
+  }
+  .toc-nav { display: flex; flex-direction: column; gap: 3px; }
+  .toc-nav a {
+    text-decoration: none;
+    color: var(--ink-soft);
+    font-size: 13px;
+    line-height: 1.45;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .toc-nav a:hover { background: var(--accent-soft); color: var(--accent); }
+  .toc-nav a.toc-h2 { font-weight: 600; color: var(--ink); margin-top: 5px; }
+  .toc-nav a.toc-h3 { padding-left: 18px; font-size: 12.5px; color: var(--muted); }
+  .main {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    padding: 40px 48px 54px;
+    box-shadow: 0 6px 28px rgba(24, 30, 38, 0.04);
+    min-width: 0;
+    overflow: hidden;
+  }
+  .eyebrow {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--warm);
+    margin: 0 0 8px;
+  }
+  h1.doc-title {
+    font-family: var(--serif);
+    font-size: 29px;
+    line-height: 1.32;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 0 0 14px;
+  }
+  .meta-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    font-size: 12px;
+    color: var(--muted);
+    padding-bottom: 18px;
+    border-bottom: 2px solid var(--accent);
+    margin-bottom: 22px;
+  }
+  .meta-bar code {
+    background: var(--code-bg);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-soft);
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--kpi-cols, 4), minmax(0, 1fr));
+    gap: 12px;
+    margin: 0 0 26px;
+  }
+  .kpi-card {
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 13px 15px;
+  }
+  .kpi-val {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1.15;
+  }
+  .kpi-lbl { font-size: 12.5px; font-weight: 600; color: var(--ink); margin-top: 4px; }
+  .kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  h2 {
+    font-family: var(--serif);
+    font-size: 21px;
+    color: var(--ink);
+    margin: 38px 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--rule);
+  }
+  h3 { font-size: 16.5px; font-weight: 700; color: var(--accent); margin: 26px 0 10px; }
+  p { margin: 0 0 14px; overflow-wrap: anywhere; }
+  ul, ol { margin: 0 0 16px; padding-left: 22px; }
+  li { margin-bottom: 6px; overflow-wrap: anywhere; }
+  strong { color: #11161c; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.87em;
+    background: var(--code-bg);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: #8c2f19;
+    overflow-wrap: anywhere;
+  }
+  pre {
+    background: var(--code-bg);
+    padding: 14px 16px;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+  pre code { background: transparent; padding: 0; color: var(--ink); }
+  .math-block { overflow-x: auto; margin: 16px 0; text-align: center; padding: 4px 0; }
+  hr { border: 0; border-top: 1px solid var(--rule); margin: 30px 0; }
+  .callout {
+    margin: 18px 0;
+    padding: 14px 18px;
+    border-radius: 8px;
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+    font-size: 14.8px;
+  }
+  .callout-title { font-weight: 700; font-size: 13.5px; color: var(--accent); margin-bottom: 6px; }
+  .callout-warn { border-left-color: var(--warm); background: var(--warn-soft); }
+  .callout-warn .callout-title { color: var(--warn); }
+  .callout-good { border-left-color: var(--good); background: var(--good-soft); }
+  .callout-good .callout-title { color: var(--good); }
+  .callout-bad { border-left-color: var(--bad); background: var(--bad-soft); }
+  .callout-bad .callout-title { color: var(--bad); }
+  .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+  img { max-width: 100%; height: auto; }
+  figure.paper-fig {
+    margin: 22px 0;
+    padding: 14px 16px 12px;
+    background: #fcfcfa;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    text-align: center;
+  }
+  figure.paper-fig img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 6px;
+    cursor: zoom-in;
+    transition: opacity 0.15s ease;
+  }
+  figure.paper-fig img:hover { opacity: 0.96; }
+  figure.paper-fig figcaption {
+    margin-top: 10px;
+    font-size: 12.8px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+  .table-wrap { width: 100%; overflow-x: auto; margin: 18px 0 24px; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.8px; line-height: 1.55; }
+  thead th {
+    background: #f4f1ea;
+    color: var(--ink);
+    font-weight: 700;
+    padding: 10px 11px;
+    border-top: 2px solid var(--ink);
+    border-bottom: 1.5px solid var(--ink-soft);
+    white-space: nowrap;
+  }
+  tbody td { padding: 9px 11px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  tbody tr:hover { background: #faf8f3; }
+  details {
+    margin: 12px 0;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--bg);
+    padding: 12px 16px;
+  }
+  details summary { cursor: pointer; font-weight: 700; color: var(--accent); list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::before { content: "▸ "; display: inline-block; }
+  details[open] summary::before { content: "▾ "; }
+  details p { margin-top: 10px; margin-bottom: 0; font-size: 14.5px; }
+  .lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 20, 26, 0.88);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 20px;
+    cursor: zoom-out;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img {
+    max-width: 94vw;
+    max-height: 82vh;
+    width: auto;
+    height: auto;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+  }
+  .lightbox-cap {
+    color: #e5e7eb;
+    font-size: 13px;
+    margin-top: 12px;
+    max-width: 820px;
+    text-align: center;
+  }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; padding: 16px 12px 56px; gap: 20px; }
+    .sidebar { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--rule); padding: 0 0 14px; }
+    .main { padding: 24px 18px 36px; border-radius: 10px; }
+    h1.doc-title { font-size: 22px; }
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    figure.paper-fig { padding: 10px; }
+  }
+
+:root{--bg:#f6f4ef;--ink:#1c292b;--ink-soft:#46575a;--accent:#12615b;--accent-soft:#eaf4f1;--rule:#dcded6;--muted:#5a696b}
+html{scroll-padding-top:20px;scroll-behavior:auto}body{font-size:16px;line-height:1.88}
+.main{border-radius:6px;box-shadow:none;padding-top:32px}
+.main .doc-title{font-size:clamp(25px,2.2vw,33px);line-height:1.42;letter-spacing:.002em;text-wrap:balance;overflow-wrap:anywhere}
+h2{font-size:23px;line-height:1.55;text-wrap:pretty}a{color:var(--accent);text-underline-offset:3px;overflow-wrap:anywhere}
+figure.paper-fig{background:white;padding:12px;border-radius:5px}figure.paper-fig figcaption{text-align:left;font-size:13px;line-height:1.65;padding:5px 4px 0}
+.toc-nav a{padding:7px 8px}.toc-nav a.seen{background:#deeae4;color:#144d44}.meta-bar{display:none}
+.eyebrow{text-transform:none;letter-spacing:.08em;font-size:12px;line-height:1.6}
+.callout{font-size:15.5px}.callout-title{font-size:14px}.kpi-card{border-radius:4px;border:0;border-top:2px solid #c1d2cc;background:#f6f8f6;overflow-wrap:anywhere}
+.kpi-grid{margin:18px 0 20px}.kpi-val{font-family:var(--sans);font-variant-numeric:tabular-nums;font-size:21px}
+table{min-width:480px}td{overflow-wrap:anywhere}.table-wrap{overscroll-behavior-inline:contain}
+.lightbox-cap{max-height:15vh;overflow:auto;flex-shrink:0}.lightbox.open img{flex-shrink:0;max-height:76vh}
+@media(max-width:960px){.layout{display:flex;flex-direction:column;padding:10px;gap:12px}.sidebar,.main{width:100%}.sidebar{padding:0 6px;border:none}.toc-label{display:none}.toc-nav{flex-direction:row;overflow-x:auto;scrollbar-width:thin;gap:6px}.toc-nav a.toc-h2,.toc-nav a.toc-h3{margin:0;white-space:nowrap;flex-shrink:0;background:#ebece4;font-size:12px}.toc-nav a.seen{background:#d9e8e2}.main{padding:21px 16px 32px}.main .doc-title{font-size:23px}.eyebrow{font-size:11px;letter-spacing:.025em}.kpi-grid{gap:6px}.kpi-val{font-size:17px}.kpi-card{padding:9px}.kpi-grid .kpi-card:nth-child(3):last-child{grid-column:1/-1}.kpi-sub{font-size:11px}.kpi-lbl{font-size:12px}figure.paper-fig{padding:6px}h2{font-size:20px}.callout{padding:12px}body{font-size:15.5px}}
+@media print{body{background:white}.layout{display:block;padding:0}.sidebar{display:none}.main{padding:0;border:0}figure,.callout,details,table{break-inside:avoid}h2,h3{break-after:avoid}details>*{display:block!important}}
+</style>
+<style>.backlinks{display:flex;gap:12px;margin:0 0 14px;font:600 13px/1.6 system-ui;color:#23655d}.backlinks a{color:inherit;text-decoration:none}.backlinks a:hover{text-decoration:underline}
+html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script></head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="toc-label">Contents · 目录</div>
+    <nav class="toc-nav">
+      <a class="toc-h2" href="#1-数据采集为什么需要先研究再开发">1. 数据采集为什么需要先研究再开发</a>
+<a class="toc-h2" href="#2-八个-agent-怎样组成一条可检查的流程">2. 八个 agent 怎样组成一条可检查的流程</a>
+<a class="toc-h2" href="#3-ohcache-到底减少了什么">3. OHCache 到底减少了什么</a>
+<a class="toc-h2" href="#4-instruct2ds-怎样评价真实网页采集">4. Instruct2DS 怎样评价真实网页采集</a>
+<a class="toc-h2" href="#5-主结果和消融说明了什么">5. 主结果和消融说明了什么</a>
+<a class="toc-h2" href="#6-评估边界与局限性">6. 评估边界与局限性</a>
+<a class="toc-h2" href="#7-给-rsi-的解读与两个问题">7. 给 RSI 的解读与两个问题</a>
+    </nav>
+  </aside>
+  <main class="main"><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div>
+    <div class="eyebrow">RSI  /  精读  04    ·    Data · 数据</div>
+    <h1 class="doc-title">AutoData · 采集｜一句数据需求怎样变成可执行的网页采集程序</h1>
+    <div class="meta-bar">
+      <span>Source: <code>AutoDataWeb_Reading_Note.md</code></span>
+      <span>SHA256: <code>bd67f556832f</code></span>
+      <span>Rendered: 2026-12-20 03:55 UTC</span>
+      <span>点击任意原图可放大查看（Esc 关闭）</span>
+    </div>
+    <div class="kpi-grid" style="--kpi-cols:3"><div class="kpi-card"><div class="kpi-val">234</div><div class="kpi-lbl">开放网页评估任务</div><div class="kpi-sub">学术 81 · 股票 81 · 体育 72</div></div><div class="kpi-card"><div class="kpi-val">91.85</div><div class="kpi-lbl">学术采集 F1</div><div class="kpi-sub">Instruct2DS 主表 · GPT-4o</div></div><div class="kpi-card"><div class="kpi-val">5.58 分钟</div><div class="kpi-lbl">采集准备期</div><div class="kpi-sub">排除采集程序执行 · 附录 D.2</div></div></div>
+    <div class="callout callout-info"><div class="callout-title">一句话总结</div><p>AutoData 把查网站、提炼采集逻辑、写程序和检查结果交给分工明确的 agent，并用定向消息和产物缓存降低协作开销，在实时网页数据采集上取得较好的质量与准备成本。</p></div>
+<p>Tianyi Ma、Yiyue Qian、Zheyuan Zhang 等，来自 University of Notre Dame、Amazon 等机构。原题 <em>AutoData: A Multi-Agent System for Open Web Data Collection</em>。<a href="https://arxiv.org/abs/2505.15859" target="_blank" rel="noopener noreferrer">论文原文</a>，本文依据 v1，2025-05-21，PDF 标注为预印本、审稿中。</p>
+<h2 id="1-数据采集为什么需要先研究再开发">1. 数据采集为什么需要先研究再开发</h2>
+<p>给定“收集某会议某年所有接收论文及其作者、摘要和链接”，写一个能访问网页的脚本只是起点。系统还要找到可靠来源，弄清主会与分会的字段表达、分页和接口，再确认有没有漏数据。人类通常先研究网站，再把规律编码进采集程序。</p>
+<p>AutoData 复现了这种工作拆分。research squad 负责理解需求和来源，development squad 把所得蓝图变成程序，manager 调度整体工作。模型适合处理异构网站与异常情况，确定性程序承担重复抽取。论文的目标是从自然语言需求得到结构化数据集，主要证据来自采集正确性和准备成本。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1156/913" loading="lazy" src="../figures/AutoDataWeb_fig1.png" alt="原图 1，PDF 第 2 页。左侧研究组探索来源并产出 blueprint，右侧开发组实现、测试、验数，中间 OHCache 负责消息与文件交接。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 1，PDF 第 2 页。左侧研究组探索来源并产出 blueprint，右侧开发组实现、测试、验数，中间 OHCache 负责消息与文件交接。</figcaption></figure>
+<p>这篇论文与后来的同名 AutoData 没有共同的方法身份。它没有做预训练选数，也没有通过新合成数据训练一个能力更强的 solver。它解决的是研究系统进入数据生产环节时的前端工程问题。</p>
+<h2 id="2-八个-agent-怎样组成一条可检查的流程">2. 八个 agent 怎样组成一条可检查的流程</h2>
+<p>研究组有四个角色。plan 把需求拆成步骤，web 浏览来源并提炼规则，tool 使用搜索、文件转换、HTML 清理等工具，blueprint 将发现整理成可实施的开发蓝图。开发组有三个角色，engineering 写程序，test 调试并执行，validation 设计和运行数据检查。再加 manager，共八个专门角色。</p>
+<p>每个 agent 使用角色提示、可见消息与工具按 ReAct 范式行动。manager 决定下一步谁执行，收到消息本身不会立即触发执行。论文明确描述的是受管理的顺序信息流，因此八种角色不能等同于八路并行吞吐。</p>
+<p>以收集会议论文为例，web agent 找到列表页，blueprint 记录标题、作者和 track 的位置及翻页办法，engineering 批量实现。validation 再检查字段完整和集合覆盖。若 track 隐含在 volume 名称里，程序可能没有报错却抽错字段，反馈应回到对来源语义的理解。这也是单独设置验数角色的实际价值。</p>
+<h2 id="3-ohcache-到底减少了什么">3. OHCache 到底减少了什么</h2>
+<p>多 agent 系统容易让每个角色反复阅读全部聊天、HTML 和中间文件。OHCache 把协作拆成三种机制，分别控制谁收到信息、信息长什么样、文件放在哪里。</p>
+<p>有向消息超图把一次发送表示成一个源节点和一组接收节点。一份蓝图可以同时交给工程师和验证者，其他角色无需读取全文。当前角色只从按时间排列、明确发给自己的历史消息中构建上下文。超图在这里是一种多接收者消息关系表示，没有涉及额外训练出来的图神经网络。</p>
+<p>formatter 按角色规则把消息变成结构化内容，并登记接收关系。local cache 保存 HTML 等较大产物，广播简短 cache ID，真正需要的角色按需取回。可以把它理解为邮件正文交代发现，附件放共享文件位置，接收者只在必要时打开。</p>
+<p>这几项设计让 token 不再反复支付同一份文件的阅读成本，也让后续步骤更容易定位程序所需字段。但定向路由若漏掉关键接收者也会损失信息，因此收益必须由任务实验和组件消融共同判断。</p>
+<h2 id="4-instruct2ds-怎样评价真实网页采集">4. Instruct2DS 怎样评价真实网页采集</h2>
+<p>论文构造 Instruct2DS，覆盖学术、金融和体育三个领域。研究者先从可靠来源建立底层数据库，再用符号模板及参数生成任务和对应 ground truth。运行时系统只能看到指令，不能访问这个用于判分的数据库，必须自己访问开放网络。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1156/636" loading="lazy" src="../figures/AutoDataWeb_fig2.png" alt="原图 2，PDF 第 6 页。上方给出论文条目的目标字段，下方三个模板分别指定会议年份、track 及时间区间。任务指令可参数化，评价结果则落在实际抽取字段。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 2，PDF 第 6 页。上方给出论文条目的目标字段，下方三个模板分别指定会议年份、track 及时间区间。任务指令可参数化，评价结果则落在实际抽取字段。</figcaption></figure>
+<p>附录 D.4 的实际评估包含 81 个学术任务、81 个股票任务、72 个体育任务，共 234 个任务。任务从模板中采样，要求返回非空结果。这样的设计比只检查一张本地网页更接近真实采集，但领域和模板依然有限。</p>
+<p>主要指标是 F1、precision 和 recall，按数据样本中的属性单位评估并汇总。它们同时惩罚字段抽错和记录遗漏。仅检查程序 exit code 不能替代这些指标。论文还在 SWDE、Extended SWDE 上检查网页信息抽取，在 HumanEval 上检查代码能力，两类证据各自服务于流程的一部分。</p>
+<h2 id="5-主结果和消融说明了什么">5. 主结果和消融说明了什么</h2>
+<p>Instruct2DS 主表的默认骨干为 GPT-4o。AutoData 的学术、股票与体育 F1 分别为 91.85、96.75 和 90.14，Manus 分别为 69.27、95.24 和 87.48。学术领域的差距最大，股票领域已有强基线，新增收益小得多。这种差异说明“网页采集”不能只用一个总分判断。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1360/616" loading="lazy" src="../figures/AutoDataWeb_tables1_2.png" alt="原表 1、2，PDF 第 7 页。上表是实时采集任务，下表是已有网页抽取基准。Time 须结合附录 D.2 阅读，5.58 分钟不包括采集程序运行时间。" onclick="openLightbox(this.src, this.alt)"><figcaption>原表 1、2，PDF 第 7 页。上表是实时采集任务，下表是已有网页抽取基准。Time 须结合附录 D.2 阅读，5.58 分钟不包括采集程序运行时间。</figcaption></figure>
+<p>表 1 还列出 AutoData 5.58 分钟、0.57 美元，Manus 15.37 分钟、2.49 美元。关键口径在附录 D.2，作者排除了采集程序执行的时间，衡量从任务发出到开始采集的准备阶段。把 5.58 分钟描述成“整个数据集采完所需时间”会夸大结论。价格也依赖当时的模型与调用环境，不能直接当作今天的预算承诺。</p>
+<p>SWDE 的 F1 为 89.25，Manus 为 89.22，差距很小。Extended SWDE 的 F1 为 77.44，AutoScraper 为 76.21。这组结果帮助说明跨站规则归纳有效，不能称为所有抽取指标全面领先。附录说明这些 IE 比较使用 GPT4-Turbo，Manus 骨干不可选，和主表默认模型的设置不同。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 621/282" loading="lazy" src="../figures/AutoDataWeb_fig3.png" alt="原图 3，PDF 第 8 页。蓝柱是 F1，橙柱是成本，左右坐标分别读取。A3 去掉整个 OHCache 后质量下降且成本上升，A5 去缓存主要影响成本。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 3，PDF 第 8 页。蓝柱是 F1，橙柱是成本，左右坐标分别读取。A3 去掉整个 OHCache 后质量下降且成本上升，A5 去缓存主要影响成本。</figcaption></figure>
+<p>消融保留 manager、web、engineering 三个基本角色，再分别删除研究组或开发组的其他角色。减员更便宜，质量也下降。去掉整个 OHCache 后改用广播、自然语言消息和文件嵌入，质量下降、成本上升。仅去 formatter 会降低质量，仅去 cache 的质量变化较小但代价变大。这比单纯展示复杂系统高分，更能支持减少上下文冗余的机制解释。</p>
+<p>案例还包括儿童绘本元数据和从 survey 提取论文信息。绘本研究抽取的是文本字段，不能据此声称系统支持理解或采集多模态绘本内容。HumanEval 的 GPT-4o 对照从 90.2 到 92.5 pass@1，是代码生成的补充证据，不能替代开放网络数据质量评估。</p>
+<h2 id="6-评估边界与局限性">6. 评估边界与局限性</h2>
+<p>错误分析给出两种实际失败。会议页面把 track 藏在 volume 名称中时，系统可能漏字段或误解字段。MLB 数据同时有 HTML 和更可靠的 API 时，系统有时选择更脆弱的抓网页路径。它说明瓶颈可以是数据源决策，也可以是来源语义，不一定是代码写不出来。</p>
+<p>实验集中于公开 HTML 和 REST API，纯客户端渲染、登录墙、验证码和强反爬环境没有被覆盖。系统主要处理文本，未证明多模态数据采集能力。GPT-4、GPT-4o 等闭源模型的价格、质量和服务限额会影响复现，替换成开放模型不保证保持同样成绩。</p>
+<p>实时网络使成功率随网站变化。模板任务的字段判分也不能完全代表新领域的语义可用性。主表没有把数据用于训练模型，再报告能力提升，因此“采得更准”与“更有训练价值”之间仍有一段待验证的连接。这里应把基础采集工程的成果完整认可，同时保留这个研究问题。</p>
+<h2 id="7-给-rsi-的解读与两个问题">7. 给 RSI 的解读与两个问题</h2>
+<p>我的判断是，这项工作提供了一个清晰的数据入口模块。把需求转成程序和可检查字段，能为后续实验建立更可复现的输入。若要放进 RSI，下一层应保留来源、采集版本、程序与验数结果，再让训练或研究任务的反馈决定哪些源值得继续采。</p>
+<p>OHCache 对已有 post-training 轨迹工程也有借鉴意义。缓存 ID 与定向消息可减少多角色协作时的上下文开销，但论文没有研究轨迹改写或 mask，也未验证这样的通信改造会提升训练后的模型能力。</p>
+<details><summary>八个 agent 意味着成本一定比单 agent 高吗？</summary><p>角色数只描述分工。实际成本还取决于每个角色看到多少内容、要读多少次、大文件是否反复进入上下文。OHCache 的消融支持定向传递和文件缓存能节约成本，但主实验没有覆盖所有可能的单 agent 设计。</p></details>
+<details><summary>这篇论文的系统怎样才算进入自我改进闭环？</summary><p>现有流程已经会测试程序并验证数据，但没有训练一个新模型，再根据新模型的收益更新采集策略。若接入这样的任务反馈，并证明多轮采集带来的净收益超过成本，才能进一步支持持续的数据驱动改进。</p></details>
+  </main>
+</div>
+
+<div id="lightbox" class="lightbox" onclick="closeLightbox()">
+  <img id="lightbox-img" src="" alt="">
+  <div id="lightbox-cap" class="lightbox-cap"></div>
+</div>
+<script>
+function openLightbox(src, alt) {
+  document.getElementById('lightbox-img').src = src;
+  document.getElementById('lightbox-cap').textContent = alt || '';
+  document.getElementById('lightbox').classList.add('open');
+}
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeLightbox();
+});
+</script>
+<script>
+const links=[...document.querySelectorAll('.toc-nav a')],parts=links.map(a=>document.getElementById(decodeURIComponent(a.hash.slice(1))));
+function mark(){let i=parts.reduce((n,x,j)=>x&&x.getBoundingClientRect().top<125?j:n,0);links.forEach((a,j)=>a.classList.toggle('seen',i===j))}
+addEventListener('scroll',mark,{passive:true});mark();
+let folded=[];addEventListener('beforeprint',()=>{folded=[...document.querySelectorAll('details:not([open])')];folded.forEach(d=>d.open=true)});addEventListener('afterprint',()=>folded.forEach(d=>d.open=false));
+</script></body>
+</html>

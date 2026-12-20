@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 386 386" xml:lang="zh-CN" aria-label="AutoResearch 包含 AI4AI，AI4AI 包含 RSI。">
+ <g font-family="Georgia, Songti SC, STSong, serif" font-weight="600" text-anchor="middle" stroke-width="1.55" fill="#233e42">
+  <g data-layer="0" aria-label="AutoResearch，自动化研究">
+   <circle cx="193" cy="193" r="186" fill="#f1ede2" stroke="#a69573"/>
+   <text x="193" y="48" font-size="23" fill="#685337">AutoResearch</text>
+   <text x="193" y="70" font-size="15" fill="#685337" font-family="PingFang SC, sans-serif" font-weight="450">自动化研究</text>
+  </g>
+  <g data-layer="1" aria-label="AI4AI，用 AI 改进 AI">
+   <circle cx="193" cy="221" r="139" fill="#deeee8" stroke="#518981"/>
+   <text x="193" y="121" font-size="26" fill="#1c5e58">AI4AI</text>
+   <text x="193" y="145" font-size="16" fill="#1c5e58" font-family="PingFang SC, sans-serif" font-weight="450">用 AI 改进 AI</text>
+  </g>
+  <g data-layer="2" aria-label="RSI，递归自我改进">
+   <circle cx="193" cy="249" r="91" fill="#8a4038" stroke="#793127"/>
+   <path d="M174 202a23 23 0 0 1 37 1m-1-11 2 12-12-1M212 297a23 23 0 0 1-38-1m0 11-1-12 12 2" stroke="#f4d8b4" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+   <text x="193" y="246" font-size="34" fill="#fffefa">RSI</text>
+   <text x="193" y="274" font-size="17" font-weight="500" fill="#fff9ee" font-family="PingFang SC, sans-serif">递归自我改进</text>
+  </g>
+ </g>
+</svg>

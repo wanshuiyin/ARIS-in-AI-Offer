@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="paper-reading-source" content="AutoRL_Reading_Note.md">
+<meta name="paper-reading-sha256" content="d8d6ad170998e1fd15232ac251c6d6e5f32fe5b222f2ca56e522fb3ec7804b69">
+<meta name="paper-reading-generated-at" content="2026-12-20 04:18 UTC">
+<title>AutoRL｜让研究 agent 跟着一场正在变化的 RL 训练做决定</title>
+
+<style>
+  :root {
+    --bg: #f8f6f1;
+    --paper: #ffffff;
+    --ink: #1e242b;
+    --ink-soft: #4b5563;
+    --muted: #76818f;
+    --rule: #e6e1d6;
+    --accent: #1d4e89;
+    --accent-soft: #eef4fb;
+    --warm: #b45309;
+    --good: #166534;
+    --good-soft: #f0fdf4;
+    --warn: #9a3412;
+    --warn-soft: #fff7ed;
+    --bad: #991b1b;
+    --bad-soft: #fef2f2;
+    --code-bg: #f4f1ea;
+    --serif: "Source Serif 4", "Noto Serif SC", "Songti SC", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --mono: "JetBrains Mono", "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15.5px;
+    line-height: 1.78;
+    -webkit-font-smoothing: antialiased;
+  }
+  .layout {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 256px minmax(0, 1fr);
+    gap: 36px;
+    padding: 32px 28px 80px;
+    align-items: start;
+  }
+  .sidebar {
+    position: sticky;
+    top: 28px;
+    max-height: calc(100vh - 56px);
+    overflow-y: auto;
+    padding-right: 12px;
+    border-right: 1px solid var(--rule);
+  }
+  .toc-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 12px;
+  }
+  .toc-nav { display: flex; flex-direction: column; gap: 3px; }
+  .toc-nav a {
+    text-decoration: none;
+    color: var(--ink-soft);
+    font-size: 13px;
+    line-height: 1.45;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .toc-nav a:hover { background: var(--accent-soft); color: var(--accent); }
+  .toc-nav a.toc-h2 { font-weight: 600; color: var(--ink); margin-top: 5px; }
+  .toc-nav a.toc-h3 { padding-left: 18px; font-size: 12.5px; color: var(--muted); }
+  .main {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    padding: 40px 48px 54px;
+    box-shadow: 0 6px 28px rgba(24, 30, 38, 0.04);
+    min-width: 0;
+    overflow: hidden;
+  }
+  .eyebrow {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--warm);
+    margin: 0 0 8px;
+  }
+  h1.doc-title {
+    font-family: var(--serif);
+    font-size: 29px;
+    line-height: 1.32;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 0 0 14px;
+  }
+  .meta-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    font-size: 12px;
+    color: var(--muted);
+    padding-bottom: 18px;
+    border-bottom: 2px solid var(--accent);
+    margin-bottom: 22px;
+  }
+  .meta-bar code {
+    background: var(--code-bg);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-soft);
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--kpi-cols, 4), minmax(0, 1fr));
+    gap: 12px;
+    margin: 0 0 26px;
+  }
+  .kpi-card {
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 13px 15px;
+  }
+  .kpi-val {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1.15;
+  }
+  .kpi-lbl { font-size: 12.5px; font-weight: 600; color: var(--ink); margin-top: 4px; }
+  .kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  h2 {
+    font-family: var(--serif);
+    font-size: 21px;
+    color: var(--ink);
+    margin: 38px 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--rule);
+  }
+  h3 { font-size: 16.5px; font-weight: 700; color: var(--accent); margin: 26px 0 10px; }
+  p { margin: 0 0 14px; overflow-wrap: anywhere; }
+  ul, ol { margin: 0 0 16px; padding-left: 22px; }
+  li { margin-bottom: 6px; overflow-wrap: anywhere; }
+  strong { color: #11161c; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.87em;
+    background: var(--code-bg);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: #8c2f19;
+    overflow-wrap: anywhere;
+  }
+  pre {
+    background: var(--code-bg);
+    padding: 14px 16px;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+  pre code { background: transparent; padding: 0; color: var(--ink); }
+  .math-block { overflow-x: auto; margin: 16px 0; text-align: center; padding: 4px 0; }
+  hr { border: 0; border-top: 1px solid var(--rule); margin: 30px 0; }
+  .callout {
+    margin: 18px 0;
+    padding: 14px 18px;
+    border-radius: 8px;
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+    font-size: 14.8px;
+  }
+  .callout-title { font-weight: 700; font-size: 13.5px; color: var(--accent); margin-bottom: 6px; }
+  .callout-warn { border-left-color: var(--warm); background: var(--warn-soft); }
+  .callout-warn .callout-title { color: var(--warn); }
+  .callout-good { border-left-color: var(--good); background: var(--good-soft); }
+  .callout-good .callout-title { color: var(--good); }
+  .callout-bad { border-left-color: var(--bad); background: var(--bad-soft); }
+  .callout-bad .callout-title { color: var(--bad); }
+  .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+  img { max-width: 100%; height: auto; }
+  figure.paper-fig {
+    margin: 22px 0;
+    padding: 14px 16px 12px;
+    background: #fcfcfa;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    text-align: center;
+  }
+  figure.paper-fig img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 6px;
+    cursor: zoom-in;
+    transition: opacity 0.15s ease;
+  }
+  figure.paper-fig img:hover { opacity: 0.96; }
+  figure.paper-fig figcaption {
+    margin-top: 10px;
+    font-size: 12.8px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+  .table-wrap { width: 100%; overflow-x: auto; margin: 18px 0 24px; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.8px; line-height: 1.55; }
+  thead th {
+    background: #f4f1ea;
+    color: var(--ink);
+    font-weight: 700;
+    padding: 10px 11px;
+    border-top: 2px solid var(--ink);
+    border-bottom: 1.5px solid var(--ink-soft);
+    white-space: nowrap;
+  }
+  tbody td { padding: 9px 11px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  tbody tr:hover { background: #faf8f3; }
+  details {
+    margin: 12px 0;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--bg);
+    padding: 12px 16px;
+  }
+  details summary { cursor: pointer; font-weight: 700; color: var(--accent); list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::before { content: "▸ "; display: inline-block; }
+  details[open] summary::before { content: "▾ "; }
+  details p { margin-top: 10px; margin-bottom: 0; font-size: 14.5px; }
+  .lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 20, 26, 0.88);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 20px;
+    cursor: zoom-out;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img {
+    max-width: 94vw;
+    max-height: 82vh;
+    width: auto;
+    height: auto;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+  }
+  .lightbox-cap {
+    color: #e5e7eb;
+    font-size: 13px;
+    margin-top: 12px;
+    max-width: 820px;
+    text-align: center;
+  }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; padding: 16px 12px 56px; gap: 20px; }
+    .sidebar { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--rule); padding: 0 0 14px; }
+    .main { padding: 24px 18px 36px; border-radius: 10px; }
+    h1.doc-title { font-size: 22px; }
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    figure.paper-fig { padding: 10px; }
+  }
+
+:root{--bg:#f6f4ef;--ink:#1c292b;--ink-soft:#46575a;--accent:#12615b;--accent-soft:#eaf4f1;--rule:#dcded6;--muted:#5a696b}
+html{scroll-padding-top:20px;scroll-behavior:auto}body{font-size:16px;line-height:1.88}
+.main{border-radius:6px;box-shadow:none;padding-top:32px}
+.main .doc-title{font-size:clamp(25px,2.2vw,33px);line-height:1.42;letter-spacing:.002em;text-wrap:balance;overflow-wrap:anywhere}
+h2{font-size:23px;line-height:1.55;text-wrap:pretty}a{color:var(--accent);text-underline-offset:3px;overflow-wrap:anywhere}
+figure.paper-fig{background:white;padding:12px;border-radius:5px}figure.paper-fig figcaption{text-align:left;font-size:13px;line-height:1.65;padding:5px 4px 0}
+.toc-nav a{padding:7px 8px}.toc-nav a.seen{background:#deeae4;color:#144d44}.meta-bar{display:none}
+.eyebrow{text-transform:none;letter-spacing:.08em;font-size:12px;line-height:1.6}
+.callout{font-size:15.5px}.callout-title{font-size:14px}.kpi-card{border-radius:4px;border:0;border-top:2px solid #c1d2cc;background:#f6f8f6;overflow-wrap:anywhere}
+.kpi-grid{margin:18px 0 20px}.kpi-val{font-family:var(--sans);font-variant-numeric:tabular-nums;font-size:21px}
+table{min-width:480px}td{overflow-wrap:anywhere}.table-wrap{overscroll-behavior-inline:contain}
+.lightbox-cap{max-height:15vh;overflow:auto;flex-shrink:0}.lightbox.open img{flex-shrink:0;max-height:76vh}
+@media(max-width:960px){.layout{display:flex;flex-direction:column;padding:10px;gap:12px}.sidebar,.main{width:100%}.sidebar{padding:0 6px;border:none}.toc-label{display:none}.toc-nav{flex-direction:row;overflow-x:auto;scrollbar-width:thin;gap:6px}.toc-nav a.toc-h2,.toc-nav a.toc-h3{margin:0;white-space:nowrap;flex-shrink:0;background:#ebece4;font-size:12px}.toc-nav a.seen{background:#d9e8e2}.main{padding:21px 16px 32px}.main .doc-title{font-size:23px}.eyebrow{font-size:11px;letter-spacing:.025em}.kpi-grid{gap:6px}.kpi-val{font-size:17px}.kpi-card{padding:9px}.kpi-grid .kpi-card:nth-child(3):last-child{grid-column:1/-1}.kpi-sub{font-size:11px}.kpi-lbl{font-size:12px}figure.paper-fig{padding:6px}h2{font-size:20px}.callout{padding:12px}body{font-size:15.5px}}
+@media print{body{background:white}.layout{display:block;padding:0}.sidebar{display:none}.main{padding:0;border:0}figure,.callout,details,table{break-inside:avoid}h2,h3{break-after:avoid}details>*{display:block!important}}
+</style>
+<style>.backlinks{display:flex;gap:12px;margin:0 0 14px;font:600 13px/1.6 system-ui;color:#23655d}.backlinks a{color:inherit;text-decoration:none}.backlinks a:hover{text-decoration:underline}
+html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script></head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="toc-label">Contents · 目录</div>
+    <nav class="toc-nav">
+      <a class="toc-h2" href="#1-为什么等实验跑完再研究会错过-rl-的关键问题">1. 为什么等实验跑完再研究，会错过 RL 的关键问题</a>
+<a class="toc-h2" href="#2-三种职责怎样协作又怎样避免只是在聊天">2. 三种职责怎样协作，又怎样避免只是在聊天</a>
+<a class="toc-h2" href="#3-hot-与-cold为何是方法里的核心接口">3. HOT 与 COLD，为何是方法里的核心接口</a>
+<a class="toc-h2" href="#4-先把模型数据与九项成绩的口径对齐">4. 先把模型、数据与九项成绩的口径对齐</a>
+<a class="toc-h2" href="#5-两段训练走读从坏奖励到平台期突破">5. 两段训练走读，从坏奖励到平台期突破</a>
+<a class="toc-h2" href="#6-147-天训练最值得看的是失败之后怎样接回来">6. 14.7 天训练，最值得看的是失败之后怎样接回来</a>
+<a class="toc-h2" href="#7-相同训练步预算下专门框架赢在哪里">7. 相同训练步预算下，专门框架赢在哪里</a>
+<a class="toc-h2" href="#8-评估边界与局限哪些结论还不能向外推">8. 评估边界与局限，哪些结论还不能向外推</a>
+<a class="toc-h2" href="#9-如何判断自动化研究是否有效">9. 如何判断自动化研究是否有效</a>
+    </nav>
+  </aside>
+  <main class="main"><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div>
+    <div class="eyebrow">RSI  /  精读  08    ·    Training · 后训练与评测</div>
+    <h1 class="doc-title">AutoRL｜让研究 agent 跟着一场正在变化的 RL 训练做决定</h1>
+    <div class="meta-bar">
+      <span>Source: <code>AutoRL_Reading_Note.md</code></span>
+      <span>SHA256: <code>3a9e4521ac07</code></span>
+      <span>Rendered: 2026-12-20 04:18 UTC</span>
+      <span>点击任意原图可放大查看（Esc 关闭）</span>
+    </div>
+    <div class="kpi-grid" style="--kpi-cols:3"><div class="kpi-card"><div class="kpi-val">+20.00 pp</div><div class="kpi-lbl">Qwen3-4B AIME 2024</div><div class="kpi-sub">66.67% 对静态 GRPO 46.67%</div></div><div class="kpi-card"><div class="kpi-val">14.7 天</div><div class="kpi-lbl">coding-agent 运行跨度</div><div class="kpi-sub">352.5 小时 · 11 次故障后恢复</div></div><div class="kpi-card"><div class="kpi-val">3 → 0</div><div class="kpi-lbl">学习规则重设计</div><div class="kpi-sub">提出 3 项 · 部署 0 项</div></div></div>
+    <div class="callout callout-info"><div class="callout-title">一句话总结</div><p>AutoRL 用持续监测、独立诊断、证据讨论和可恢复的执行控制，让 agent 在 RL 训练过程中修奖励、调机制、救故障，实验展示了长期无人值守和局部改进，也直接暴露了基础算法创新仍未落地的边界。</p></div>
+<p>Simon Tang、Wenjie Shi 等，美团、香港中文大学等 · <a href="https://arxiv.org/abs/2611.17790" target="_blank" rel="noopener noreferrer">论文原文</a> · <em>AutoRL: A Multi-Agent System towards Autonomous Reinforcement Learning</em> · arXiv v1，2026-11-13。</p>
+<h2 id="1-为什么等实验跑完再研究会错过-rl-的关键问题">1. 为什么等实验跑完再研究，会错过 RL 的关键问题</h2>
+<p>RL 训练的输入分布会随着策略变化。模型今天生成的回答与昨天不同，错误的 reward 规则可能开始被利用，原本适用的超参数可能让策略陷入重复，数值问题还会直接中断分布式任务。把每轮训练当成一次不可干预的黑盒实验，会延迟诊断并浪费已经投入的算力。</p>
+<p>AutoRL 研究的是 process-level autonomous RL。agent 在当前训练还在运行时持续看梯度、rollout、评估和吞吐，出现异常或平台期才组织深入研究，决定在线改控制项，或者保存 checkpoint、修改后续跑。目标和预算由研究者预先限定，系统在这个范围内处理训练过程。</p>
+<p>这与每次从同一基座重新训练的数据配方搜索有重要差别。AutoRL 保留正在学习的模型和运行状态，干预之后还要确认真正生效的时点，再判断新行为是由哪一版配方产生的。权重、优化器状态、数据消费状态和 checkpoint 血缘共同组成实验事实。</p>
+<h2 id="2-三种职责怎样协作又怎样避免只是在聊天">2. 三种职责怎样协作，又怎样避免只是在聊天</h2>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1360/796" loading="lazy" src="../figures/AutoRL_fig2.png" alt="原图 2，PDF 第 4 页。上层是监测、讨论和执行决策，下层是 rollout、reward、policy update 与执行接口，沿箭头看干预怎样回到训练。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 2，PDF 第 4 页。上层是监测、讨论和执行决策，下层是 rollout、reward、policy update 与执行接口，沿箭头看干预怎样回到训练。</figcaption></figure>
+<p>四个 Perceptors 分别看优化稳定性、rollout 奖励与行为、评估表现、运行效率。它们先用工具获得统计和趋势，再由模型解释。NaN/Inf 或连续多次评估没有新高等规则会触发信号，信号必须对应 run、step、观察窗口和源文件。普通观察没有发现问题，就让训练继续。</p>
+<p>触发后，三个 Proposers 从同一份冻结证据独立诊断。Tuner 改现有配方，Innovator 探索替代机制，Reviewer 检查代码缺陷和反例。候选需说明目标问题、机制假设、具体修改、预计可观察效果和未决疑问。最多五轮讨论依次包括提案、质疑、修订、排序和投票。</p>
+<p>讨论有实际的筛选与检查。它们能在独占目录用 CPU 测试或重放存储轨迹，检查奖励规则是否误判旧样本、过滤是否破坏一组 rollout 的完整性。幸存候选按 Borda 排序选至多两个，再投票给出建议。存在失败检查或未解阻塞时，不能仅凭多数票发布。推荐保留异议，Orchestrator 最终可批准、延后、拒绝或要求新证据。</p>
+<p>这种分工把高频监测与低频深入研究分开。最有价值的输出是一项有预期效果、检查回执和恢复办法的具体补丁，讨论轮数本身不构成研究质量。</p>
+<h2 id="3-hot-与-cold为何是方法里的核心接口">3. HOT 与 COLD，为何是方法里的核心接口</h2>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">执行方式</th><th style="text-align:left">实际发生的变化</th><th style="text-align:left">关键约束</th></tr></thead><tbody><tr><td style="text-align:left">NONE</td><td style="text-align:left">保持当前训练设置</td><td style="text-align:left">可以继续收集证据</td></tr><tr><td style="text-align:left">HOT</td><td style="text-align:left">在允许的 step 边界更新在线控制项</td><td style="text-align:left">后端确实支持且任务允许该字段</td></tr><tr><td style="text-align:left">COLD</td><td style="text-align:left">停止、修改、从兼容 checkpoint 恢复</td><td style="text-align:left">恢复模型与所需运行状态，再确认新配置</td></tr></tbody></table></div>
+<p>HOT 可承载后端支持的 KL、advantage、policy loss 和训练 grader 控制，保留当前参数与运行状态。改 data loader 或训练代码通常需要 COLD。修改文件并不等于在线生效，系统会检查补丁是否越过 HOT 控制文件的范围，并记录实际 activation step。</p>
+<p>一个容易忽略的细节是 HOT 文件表达完整的当前 overrides。发布新文件时漏掉旧设置，可能把原本有效的 KL 或 entropy 调整悄悄恢复到启动值。因此每次修改都要明确哪些旧项继续保留。COLD 同样需要决定旧 HOT 项哪些写入启动配置、重新应用或删除。</p>
+<p>论文实际改变的是训练 reward、loss、advantage、数据选择及实现缺陷。评估协议保持固定。Qwen 实验的采样、序列预算、batch size 和学习率也保持固定，coding-agent 任务则允许改学习率和数值精度。系统没有自行扩大任务目标、引入任意新数据源或追加预算的权力。</p>
+<h2 id="4-先把模型数据与九项成绩的口径对齐">4. 先把模型、数据与九项成绩的口径对齐</h2>
+<p>Qwen3-1.7B 和 Qwen3-4B 在处理后的 DAPO-Math-17K 上训练，共 17,390 道数学题。初始 GRPO 学习率为 10⁻⁶，每个 prompt 采样八个回答，回答最长 8,192 tokens。监督 agent 为 gpt-6.1-sol，主要 AutoRL 角色使用 high reasoning effort。一般 agent 对照使用同一监督模型的原生 Codex，启用其内建工具和功能。</p>
+<p>LongCat-Flash-Lite 的数学训练使用 9,340 道私有题，coding-agent 使用 700 多个仓库级任务，监督者为 glm-5.2。训练和评估用到真实 rollout、reward 计算、策略更新与 checkpoint。论文没有以“生成了更多任务”作为主要干预，也没有展示新题公开发布或完整题包验收。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1377/946" loading="lazy" src="../figures/AutoRL_tables1_2.png" alt="原表 1 与表 2，PDF 第 7 页。括号是相对静态 GRPO 的百分点差，数学训练后的知识与代码测试用于观察迁移，两个模型尺寸应分开读。" onclick="openLightbox(this.src, this.alt)"><figcaption>原表 1 与表 2，PDF 第 7 页。括号是相对静态 GRPO 的百分点差，数学训练后的知识与代码测试用于观察迁移，两个模型尺寸应分开读。</figcaption></figure>
+<p>Qwen3-4B 的 AutoRL 在九项 benchmark 上都超过静态 GRPO 和一般 agent。AIME 2024 从静态配方的 46.67% 到 66.67%，增加 20.00 个百分点，AIME 2025 从 45.00% 到 56.67%。代码侧 MBPP 从 63.55% 到 65.25%，LiveCodeBench v6 Hard 从 5.71% 到 6.79%。数学提升较大，代码绝对增益较小。</p>
+<p>1.7B 的结果更不整齐。它在 HMMT 2025 与静态配方同为 18.33%，AIME 2024 的 30.00% 低于一般 agent 的 31.67%。因此“九项全胜”只适用于 4B。它也修复了静态 RL 在部分域上的退化，例如 1.7B 的 MBPP 从基线 33.20% 训练后跌到 10.95%，AutoRL 为 40.05%。</p>
+<p>最终表格通常对每题采样四次平均正确性，coding 指标为 pass@1，并非四次里只要成功一次就算对。图中在线数学监测则用 190 道题、每题两次，共 380 个回答，所以图 4 的 41.58% 与表 1 某项单独 benchmark 的分数没有直接等同关系。</p>
+<h2 id="5-两段训练走读从坏奖励到平台期突破">5. 两段训练走读，从坏奖励到平台期突破</h2>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1317/680" loading="lazy" src="../figures/AutoRL_fig3.png" alt="原图 3，PDF 第 8 页。LongCat-Flash-Lite 数学训练的 6 次在线更新。下轴是训练步数，上轴是经过时间。浅线为逐次评估，深线为平滑值。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 3，PDF 第 8 页。LongCat-Flash-Lite 数学训练的 6 次在线更新。下轴是训练步数，上轴是经过时间。浅线为逐次评估，深线为平滑值。</figcaption></figure>
+<p>作者有意从一份带缺陷的配方起步。初始判分器比较简单，训练也没有 KL 正则。两组从同一个起点出发，每两步评估一次，各有 33 次观测。约 115.5 小时里，图上标出的 6 次修改都直接作用于正在运行的训练，没有重启。两条曲线在前期靠得很近，到了后期，静态配方的缺陷才充分暴露出来。若只给每个方案做短程试训，这个差异很容易被漏掉。</p>
+<p>LongCat 数学实验首先展示了一份能启动却会逐渐退化的 recipe。AutoRL 在 step 3 修选项映射与多部分答案抽取，step 6 修复合参考答案拆分与多值匹配，step 10 修 LaTeX 和角度表达，step 38 修空白与单位处理。另在 step 22 加入 0.001 的 KL 系数，step 27 提到 0.01。所有 grader 修订针对 TRAIN，评估 grader 保持固定。</p>
+<p>截至 step 64，AutoRL 从 65.53% 升到 73.16%，静态配方降到 56.05%，两者差 17.11 个百分点。这一整段说明奖励正确性与策略漂移需要同时照顾，不过多次修改叠加，不能单独分配每一个补丁的收益。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1377/561" loading="lazy" src="../figures/AutoRL_fig4.png" alt="原图 4，PDF 第 9 页。浅线是原始评估，深线经过平滑，星号标原始峰值，菱形为从紧邻 checkpoint 恢复的 COLD 干预。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 4，PDF 第 9 页。浅线是原始评估，深线经过平滑，星号标原始峰值，菱形为从紧邻 checkpoint 恢复的 COLD 干预。</figcaption></figure>
+<p>Qwen3-4B 的平台期案例更适合观察研究节奏。前 100 steps 一直监测和讨论，但没有改配置。step 101 从 checkpoint 100 恢复，修训练 grader 的选项绑定。step 108 设置 entropy coefficient 为 0.001，step 111 给已答错且满足严格循环条件的回答额外 −0.02 reward，step 121 与 129 把 entropy 系数提高到 0.002 与 0.003。</p>
+<p>step 130 准确率仍为 29.21%，step 135 到 32.89%，首次超过此前平台期最高 29.74%。接着 step 136 修两条训练参考答案，step 153 再调 entropy，step 171 细化训练选项匹配。最终 step 180 达到峰值 41.58%，step 190 为 37.89%，相同时点静态 GRPO 为 30.26%。</p>
+<p>原文谨慎地把 step 129 的 entropy 调整看作首次突破前最后一次干预。它提供了机制线索，却没有通过单因素重跑证明该项单独造成突破。尤其 step 136 的参考答案修订发生在首次突破之后，不能倒过来把它解释成首次突破的原因。</p>
+<h2 id="6-147-天训练最值得看的是失败之后怎样接回来">6. 14.7 天训练，最值得看的是失败之后怎样接回来</h2>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1377/682" loading="lazy" src="../figures/AutoRL_fig5.png" alt="原图 5，PDF 第 10 页。红虚线标失败，叉与点连接失败位置和恢复 checkpoint，上轴是包含等待、评估与恢复的墙钟时间。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 5，PDF 第 10 页。红虚线标失败，叉与点连接失败位置和恢复 checkpoint，上轴是包含等待、评估与恢复的墙钟时间。</figcaption></figure>
+<p>LongCat coding-agent 的运行跨越 352.5 小时，约 14.7 天，采用全异步训练。初始配置为 28 台、每台八张 H800，共 224 张 GPU。每任务生成 16 条轨迹，交互最多 400 turns，context 为 262,144 tokens。这里的资源规模远大于一个桌面 agent 的训练实验。</p>
+<p>期间出现 11 次不同故障，包括七次 NaN、一次 dtype mismatch、三次 worker 或通信故障。系统从有效 checkpoint 恢复，并按故障证据改配置，例如将 log-ratio clipping 从 [−13, 5] 收紧到 [−5, 3]，将 ratio spike limit 设为 5，把学习率和最小学习率从 5×10⁻⁶ 降到 2×10⁻⁶，并对 MoE 启用 FP32 accumulation。</p>
+<p>修复也会引入新问题。开启 FP32 residuals 导致 dtype mismatch，后续关闭这个选项，保留已降低的学习率与其他数值调整，从 checkpoint 22 再恢复。图里重复的 step 标签正来自这些恢复尝试，运行没有因为“改过一次”就自然变得可靠。</p>
+<p>run 到达 step 79，图中的 15 次评估截止 step 75。SWE-related tasks 的 pass@1 从 52.29% 升到 step 55 的峰值 65.13%，最后一次为 63.20%。摘要所称增加 12.84，应读作峰值增加 12.84 个百分点，最终增加为 10.91 个百分点。私有任务组成也不能自动等同于标准 SWE-bench Verified 分数。</p>
+<h2 id="7-相同训练步预算下专门框架赢在哪里">7. 相同训练步预算下，专门框架赢在哪里</h2>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1377/616" loading="lazy" src="../figures/AutoRL_fig6.png" alt="原图 6，PDF 第 11 页。左侧是候选与撤销统计，中间是 273 个已完成训练 steps 的去向，右侧是匹配累计预算的监测成绩。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 6，PDF 第 11 页。左侧是候选与撤销统计，中间是 273 个已完成训练 steps 的去向，右侧是匹配累计预算的监测成绩。</figcaption></figure>
+<p>一般 agent 对照与 AutoRL 使用同一 Qwen3-4B、数据和评估设置。累计预算为 273 个完成的训练 steps，回滚后重做的 steps 也收费。AutoRL 最高 41.58%，一般 agent 最高 32.11%，差 9.47 个百分点。</p>
+<p>一般 agent 四次回退 checkpoint，只到达 151 个不同 step 编号，其余 122 步重访，占 44.7%。AutoRL 没有回退 checkpoint，到达 273 个不同编号。它仍有 COLD 恢复，但从紧邻 checkpoint 续接，与回到较早历史重做不同。</p>
+<p>AutoRL 在该预算内实施 20 项干预、撤销 4 项，一般 agent 实施 6 项、撤销 3 项。撤销率为 20% 与 50%。AutoRL 通过在线控制撤销配置，保留当前模型状态，因此“撤销干预”也不等于“回滚训练”。这些接口改善了研究结论进入训练的效率。</p>
+<p>全文研究记录统计得到 AutoRL 131 个初始候选、一般 agent 21 个设计提案。候选计数覆盖完整研究历史，干预结果与分数按 273 步截断，口径略有不同。更重要的是，本比较检验了角色结构、工具和执行接口的整体效果，不能把差距全部归到讨论质量。相同训练步数也不代表相同 API 费用、GPU-hours 或墙钟时间。</p>
+<h2 id="8-评估边界与局限哪些结论还不能向外推">8. 评估边界与局限，哪些结论还不能向外推</h2>
+<p>论文对研究范围做了直接盘点。131 个候选中，110 个属于 grader 与数据修订，12 个为参数调整，5 个为 reward extension，1 个为诊断工具，3 个为学习规则重设计。最终 20 项部署包含 10 项 grader 或数据修改、9 项参数调整、1 项 reward extension，三项学习规则重设计全部没有部署。</p>
+<p>这排除了一个常见误读，系统已经能研究训练过程，并没有在实验中发明成功的新 RL 学习规则。一项协方差方案在本地检查中对 sequence packing 敏感，constant advantages 下失活，另两项梯度加权方案也未获得足够支持进入昂贵训练。未部署能说明论证和资源决策仍有门槛，不能据此判定这些数学想法都没有价值。</p>
+<p>另有几项评估限制。在线监测多次复用固定问题，最佳点含有适应性选择。Qwen3-4B AutoRL 每 5 步评估，静态配方每 10 步评估，峰值比较存在采样时点差异，因此同时看终点更稳妥。附加 benchmark 扩展了测量范围，却仍需区分哪些信息对 agent 可见，不能默认每一项都是完全盲测。</p>
+<p>论文没有给出多次独立 campaign 的误差条，也未给角色、讨论协议和 HOT 控制各自的完整消融。Qwen 每个 run 时分复用八张 H800，LongCat 数学初始 64 张，coding 初始 224 张。14.7 天是含评估、等待和恢复的墙钟跨度，直接乘 GPU 数只能得到固定满配占用的规划量，不能当成实测 GPU-hours。论文同样未提供足以复核总 API 成本的完整账单。</p>
+<h2 id="9-如何判断自动化研究是否有效">9. 如何判断自动化研究是否有效</h2>
+<p><strong>我的解读</strong>　这篇最接近 RSI 的部分，是让训练状态进入研究反馈，再把研究结论安全地带回同一条学习轨迹。研究闭环的关键记录包括缺陷在哪个 rollout 出现、补丁改哪条奖励、何时被后端消费、恢复继承哪个 checkpoint，以及随后哪项观察支持保留或撤销。没有这些连接，漂亮的多 agent 对话很难形成可复算的研究成果。</p>
+<p>对造题与 rollout 管线，直接启发是先检查监督信号是否表达了真正任务。一个答案映射错误就能让正确解受到惩罚，继续扩充题量会复制噪声。AutoRL 实际做过检查轨迹、修 TRAIN grader、修少量参考答案和调整训练池，但没有演示完整的自动出题、全新任务合成、轨迹清洗导出、训练数据交付验收流水线。</p>
+<p><strong>关于递归的判断</strong>　监督者仍是外部更强模型，受训的 Qwen 或 LongCat 没有接过 Orchestrator、改进自己的研究框架，再部署下一代监督者。论文展示了无人值守训练与增量研究的重要组件。若要证明更强的 RSI，需要让改进后的模型进入后续研究角色，并验证它产生的研究质量、成本和下一代模型收益是否同步改善。</p>
+<details><summary>20 项干预有 4 项撤销，是否说明系统不可靠？</summary><p>撤销本身是训练研究的正常反馈。应检查撤销能否保留学习状态、是否有真实负面证据，以及重新观察后是否停止反复使用同一失败修改。论文中四项撤销使用在线控制，没有回退 checkpoint，这与一般 agent 重做 122 步的成本不同。</p></details>
+<details><summary>能跑 14.7 天，是否已经证明递归自改进能长期持续？</summary><p>它证明了该次 campaign 在多次故障后仍能恢复并继续学习，最终成绩也高于起点。实验没有让受训模型接替监督者，更没有重复验证多代研究能力增长，因此长期训练监督与长期递归能力增长仍是两项不同的实验要求。</p></details>
+  </main>
+</div>
+
+<div id="lightbox" class="lightbox" onclick="closeLightbox()">
+  <img id="lightbox-img" src="" alt="">
+  <div id="lightbox-cap" class="lightbox-cap"></div>
+</div>
+<script>
+function openLightbox(src, alt) {
+  document.getElementById('lightbox-img').src = src;
+  document.getElementById('lightbox-cap').textContent = alt || '';
+  document.getElementById('lightbox').classList.add('open');
+}
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeLightbox();
+});
+</script>
+<script>
+const links=[...document.querySelectorAll('.toc-nav a')],parts=links.map(a=>document.getElementById(decodeURIComponent(a.hash.slice(1))));
+function mark(){let i=parts.reduce((n,x,j)=>x&&x.getBoundingClientRect().top<125?j:n,0);links.forEach((a,j)=>a.classList.toggle('seen',i===j))}
+addEventListener('scroll',mark,{passive:true});mark();
+let folded=[];addEventListener('beforeprint',()=>{folded=[...document.querySelectorAll('details:not([open])')];folded.forEach(d=>d.open=true)});addEventListener('afterprint',()=>folded.forEach(d=>d.open=false));
+</script></body>
+</html>
