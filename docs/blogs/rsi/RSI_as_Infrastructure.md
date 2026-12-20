@@ -1,6 +1,6 @@
 # RSI 为什么应当被视作基础建设？
 
-杨若峰 · 组内 Seminar · 2026 年 12 月<br>
+杨若峰 · RSI blog · 2026 年 12 月<br>
 [wanshuiyin.github.io](https://wanshuiyin.github.io/)
 
 [论文与项目总览](figures/RSI_overview_zh.png) · [English overview](figures/RSI_overview_en.png)
