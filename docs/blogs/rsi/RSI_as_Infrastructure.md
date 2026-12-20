@@ -1,6 +1,6 @@
 # RSI 为什么应当被视作基础建设？
 
-杨若峰 · 组内 Seminar · 2026 年 12 月<br>
+杨若峰 · RSI blog · 2026 年 12 月<br>
 [wanshuiyin.github.io](https://wanshuiyin.github.io/)
 
 [论文与项目总览](figures/RSI_overview_zh.png) · [English overview](figures/RSI_overview_en.png)
@@ -13,7 +13,7 @@
 
 ## 01　Overview｜从 AutoResearch 到 AI4AI
 
-[ARIS](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep) 这类 AutoResearch 工作流把读文献、提出假设、执行实验和分析结果串起来。物理、数学、机器学习都能用这套方法。收窄到 AI for AI（AI4AI），研究对象与研究工具之间多了一种关系。研究产物有机会改变研究者自身的能力，也能改变它做下一次实验的条件。
+[ARIS](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep)<sup><a href="#ref-13">[13]</a></sup> 这类 AutoResearch 工作流把读文献、提出假设、执行实验和分析结果串起来。物理、数学、机器学习都能用这套方法。收窄到 AI for AI（AI4AI），研究对象与研究工具之间多了一种关系。研究产物有机会改变研究者自身的能力，也能改变它做下一次实验的条件。
 
 ![概念范围 · 按本文的用法，AutoResearch 包含 AI4AI，后者又包含 RSI。越往内，对研究成果如何回到下一轮的要求越具体。](figures/RSI_sets.svg)
 
@@ -48,13 +48,13 @@ Harness 决定模型每次能看到什么、允许采取什么动作，以及外
 
 **AIDE² 更通用在哪？** Meta-Harness 的提议者可查阅任意历史版本，自行决定从哪里改起。Harness² 在同一题内按提出修改、试跑、组合的流程工作，跨题积累脚本和经验。AIDE² 则把内层如何选策略、扩展哪份代码、最后提交哪个解都写进可修改的研究程序，在机器学习、启发式算法和 Harness 工程中检验同一套规则能否跨任务复用。若拿不到正确性分数，Harness² 仍能在题内改进。
 
-[Meta-Harness](https://arxiv.org/abs/2603.28052) 把历代候选的程序、得分和完整执行轨迹放进文件系统。负责改程序的 Coding Agent 可以先看失败分布，再沿着某次调用查到具体输入、输出和当时的代码。这样做让一个非常实际的问题有了答案。单轮评测产生的日志远超上下文窗口，下一次研究仍然可以追问上一次没有预想到的问题。
+[Meta-Harness](https://arxiv.org/abs/2603.28052)<sup><a href="#ref-1">[1]</a></sup> 把历代候选的程序、得分和完整执行轨迹放进文件系统。负责改程序的 Coding Agent 可以先看失败分布，再沿着某次调用查到具体输入、输出和当时的代码。这样做让一个非常实际的问题有了答案。单轮评测产生的日志远超上下文窗口，下一次研究仍然可以追问上一次没有预想到的问题。
 
 终端任务里出现过这样一次转向。前两轮同时改了执行结构和 prompt，成绩回退。再回查两个版本的 diff，才看到它们共同删改了哪些提示。后来出现的改动只在启动前追加目录、语言版本和包管理器等环境信息，省去了模型逐题重复探索的步骤。只看总分很难提炼出这类修改。
 
 在线分类的消融把这种直觉放到了可比较的条件下。提议者只读代码和分数时，候选准确率中位数是 34.6%，再给一份摘要是 34.9%，能够回查原始轨迹时到了 50.0%。这里衡量的是搜索过程中产生的候选，最终选出的程序另有测试成绩。终端案例的搜索和终评则用了同一批 89 道题，适合说明程序如何被发现，泛化问题要回到有留出任务的实验上看。
 
-[Harness²](https://arxiv.org/abs/2610.14224) 把修改移到每一道开放任务内部。面对一个新任务，先让基础程序交一份结果。两个编辑者分别检查通用工作流和领域知识，写出不同改动并实际执行。组合器拿到代码差异、产物和轨迹，可以把两个候选里有用的部分合起来再跑一次。整个过程中，外部评测器的分数对编辑者不可见。
+[Harness²](https://arxiv.org/abs/2610.14224)<sup><a href="#ref-2">[2]</a></sup> 把修改移到每一道开放任务内部。面对一个新任务，先让基础程序交一份结果。两个编辑者分别检查通用工作流和领域知识，写出不同改动并实际执行。组合器拿到代码差异、产物和轨迹，可以把两个候选里有用的部分合起来再跑一次。整个过程中，外部评测器的分数对编辑者不可见。
 
 ![Harness² 原图 3 · 左侧在同一道任务内试验程序修改，右侧将可复用的组件与修改经验带入后续任务。下一题的执行程序仍从统一起点出发。](figures/Harness2_fig3_p5.png)
 
@@ -64,7 +64,7 @@ Harness 决定模型每次能看到什么、允许采取什么动作，以及外
 
 ### AIDE² 如何评价一个会做研究的程序
 
-[AIDE²](https://arxiv.org/abs/2609.26457) 把研究 Agent 本身变成待优化的代码。内层 Agent 在固定经费下改任务程序，依据公开反馈挑出一个解。等它提交后，外层才能看到这个解的隐藏成绩。把多个任务上的表现汇总，得到这一版研究 Agent 的等级。外层每提出一份修改，就要付出再跑一组内层研究的成本。
+[AIDE²](https://arxiv.org/abs/2609.26457)<sup><a href="#ref-3">[3]</a></sup> 把研究 Agent 本身变成待优化的代码。内层 Agent 在固定经费下改任务程序，依据公开反馈挑出一个解。等它提交后，外层才能看到这个解的隐藏成绩。把多个任务上的表现汇总，得到这一版研究 Agent 的等级。外层每提出一份修改，就要付出再跑一组内层研究的成本。
 
 三次搜索中，在已经评分又被淘汰的改写里，约四分之一曾在公开反馈上超过当时的最佳版本。隐藏成绩挡住了这部分改写。但外层反复用同一组任务挑版本，仍可能适应这组任务。要检验研究程序能否迁移，还得换一批未参与挑选的任务。
 
@@ -105,7 +105,7 @@ AIDE₄₇ 接手后更早接近终点水平，但三次运行的波动很大，
 <details id="把采集规则留下来">
 <summary>网页采集 · 把研究过程写成可复用的程序</summary>
 
-[做网页采集的 AutoData](https://arxiv.org/abs/2505.15859) 把工作分成研究与开发。研究者先定位来源，弄清页面上的字段指什么、下一页从哪里取、同名列在不同站点是否一致。开发者再把这些发现写成可批量执行的程序，运行、检查并修正。换一批记录时，程序可以重跑，模型不必重新逐页判断同一条规则。
+[做网页采集的 AutoData](https://arxiv.org/abs/2505.15859)<sup><a href="#ref-4">[4]</a></sup> 把工作分成研究与开发。研究者先定位来源，弄清页面上的字段指什么、下一页从哪里取、同名列在不同站点是否一致。开发者再把这些发现写成可批量执行的程序，运行、检查并修正。换一批记录时，程序可以重跑，模型不必重新逐页判断同一条规则。
 
 这类系统里有个容易忽略的瓶颈。一个角色刚读完网页，其他角色可能只需要某个字段在 HTML 里的位置。把整个网页广播出去既贵，又会挤掉后面的调试记录。论文的 OHCache 把大文件留在本地，消息只携带指向文件的 ID 和接收者需要的结构化发现。整体移除这套通信机制，质量和成本都会受影响。只去掉本地缓存，代价更多体现在成本上。
 
@@ -115,7 +115,7 @@ AIDE₄₇ 接手后更早接近终点水平，但三次运行的波动很大，
 
 ### 选出更好的语料，为什么要真的训一个小模型
 
-[做预训练选数的 AutoData](https://arxiv.org/abs/2609.19754) 把“选出哪些文档”改写成程序搜索。在约 5.53 亿篇英语文档上，Agent 能访问预先算好的词法、来源、困惑度等特征。它提交一段函数，输出约 1,437 万篇文档。每个候选再抽取 88 万篇，让 125M 参数的小模型做约 4.2 亿 tokens 的代理训练。四次训练共用同一份子样本，所以不同随机种子能反映训练波动，文档抽样带来的波动仍在。
+[做预训练选数的 AutoData](https://arxiv.org/abs/2609.19754)<sup><a href="#ref-5">[5]</a></sup> 把“选出哪些文档”改写成程序搜索。在约 5.53 亿篇英语文档上，Agent 能访问预先算好的词法、来源、困惑度等特征。它提交一段函数，输出约 1,437 万篇文档。每个候选再抽取 88 万篇，让 125M 参数的小模型做约 4.2 亿 tokens 的代理训练。四次训练共用同一份子样本，所以不同随机种子能反映训练波动，文档抽样带来的波动仍在。
 
 论文找到的一类选择程序可以先随机保留一部分文档，保证语料覆盖，再按照组合特征让其他文档局部竞争。往得分里加入随机噪声，让稍低分的文档也有入选机会。它针对一个具体风险。只取全局评分最高的文档，很可能反复选中具有同一种文风、相近长度和类似结构的文本，质量排序越确定，语料范围反而越窄。
 
@@ -127,7 +127,7 @@ AIDE₄₇ 接手后更早接近终点水平，但三次运行的波动很大，
 
 ### 合成数据的难度应该往哪个方向调
 
-到了 Post-training，目标模型本身也在变化。[Meta 的 Autodata](https://arxiv.org/abs/2606.25996) 给每道合成题安排了一轮小实验。出题者写问题和评分细则，强弱两个模型分别作答，评审逐项检查，随后把哪些条件太宽、哪些要求无法稳定满足交还给出题者。下一轮既能改题，也能改评价标准。
+到了 Post-training，目标模型本身也在变化。[Meta 的 Autodata](https://arxiv.org/abs/2606.25996)<sup><a href="#ref-6">[6]</a></sup> 给每道合成题安排了一轮小实验。出题者写问题和评分细则，强弱两个模型分别作答，评审逐项检查，随后把哪些条件太宽、哪些要求无法稳定满足交还给出题者。下一轮既能改题，也能改评价标准。
 
 ![Meta Autodata 原图 2 · 强弱模型的实际作答进入纠错循环，出题者可以定位题干、参考材料与评分细则中的问题。](figures/AutoDataSynth_fig2.png)
 
@@ -155,7 +155,7 @@ AIDE₄₇ 接手后更早接近终点水平，但三次运行的波动很大，
 
 ### AutoSFT 为什么会连续三十轮只改配比
 
-[AutoSFT](https://arxiv.org/abs/2610.22194) 的起点是一场没有达到目标的实验。给一个 Agent 数据池、逐例失败记录和训练曲线，每轮允许它使用至多 10M tokens。11.5 小时里，它提交了 33 轮实验，32 轮完成评估。翻过实际配方，所有操作都在调类别权重。第九轮拿到的最好成绩，此后再也没有超过。
+[AutoSFT](https://arxiv.org/abs/2610.22194)<sup><a href="#ref-7">[7]</a></sup> 的起点是一场没有达到目标的实验。给一个 Agent 数据池、逐例失败记录和训练曲线，每轮允许它使用至多 10M tokens。11.5 小时里，它提交了 33 轮实验，32 轮完成评估。翻过实际配方，所有操作都在调类别权重。第九轮拿到的最好成绩，此后再也没有超过。
 
 调配比很容易同时满足两个条件。它可以马上执行，也很容易给出理由。但对一个从未在数据池里出现过的指令组合，类别权重再高，训练也见不到对应的监督。要跳出这个局部最优，研究者得能从某类失败一路查到数据池里实际有哪些示例。
 
@@ -185,7 +185,7 @@ AIDE₄₇ 接手后更早接近终点水平，但三次运行的波动很大，
 
 ### AutoRL 怎样改一场已经跑起来的训练
 
-[AutoRL](https://arxiv.org/abs/2611.17790) 要处理另一种代价。训练已经持续数天，回退会丢掉一部分有效更新，放任错误奖励继续工作又会改变策略以后的采样分布。研究 Agent 必须决定何时介入、改哪一项、从哪个状态继续。
+[AutoRL](https://arxiv.org/abs/2611.17790)<sup><a href="#ref-8">[8]</a></sup> 要处理另一种代价。训练已经持续数天，回退会丢掉一部分有效更新，放任错误奖励继续工作又会改变策略以后的采样分布。研究 Agent 必须决定何时介入、改哪一项、从哪个状态继续。
 
 四路观察分别跟踪优化统计、实际 rollout、固定协议的评估结果和运行效率。它们把同一时间窗口内的证据交给三个提议角色，分别做局部调参、提出替代机制和审查反例。最后的决策者可以保持原状，也可以批准一次修改。研究讨论期间训练有可能继续推进，因此诊断依据的步数和修改实际生效的步数需要分别记录。
 
@@ -207,7 +207,7 @@ LongCat-Flash-Lite 数学实验特意选了一份有缺陷的初始配方。训�
 
 ### TinkerBench 如何验收一个训练出来的模型
 
-[TinkerBench](https://thinkingmachines.ai/news/tinkerbench/) 给研究 Agent 任务要求、原始数据、可选基座和训练额度，由它设计本地评估、选择训练路线，最终提交一个 checkpoint。隐藏测试同时衡量质量和推理成本。20 项任务的主结果报告三个独立运行的平均表现，每次有 250 美元 Tinker 额度。这个额度和交付后每跑一遍测试集的推理费用是两笔账。
+[TinkerBench](https://thinkingmachines.ai/news/tinkerbench/)<sup><a href="#ref-9">[9]</a></sup> 给研究 Agent 任务要求、原始数据、可选基座和训练额度，由它设计本地评估、选择训练路线，最终提交一个 checkpoint。隐藏测试同时衡量质量和推理成本。20 项任务的主结果报告三个独立运行的平均表现，每次有 250 美元 Tinker 额度。这个额度和交付后每跑一遍测试集的推理费用是两笔账。
 
 ![TinkerBench 发布页图 4，合同条款抽取任务的推理成本与质量前沿](figures/TinkerBench_3.png)
 
@@ -227,7 +227,7 @@ LongCat-Flash-Lite 数学实验特意选了一份有缺陷的初始配方。训�
 
 ### Salesforce 把训练变成可以从程序反复调用的实验
 
-在 [Salesforce 的 SFR-AutoInfra](https://sfr-autornd.github.io/training_service/) 中，研究脚本可以创建客户端、请求采样、提交更新和保存模型。网关接收命令，调度器组织计算资源，工作进程执行具体计算，数据存储承接大批样本和返回结果。上层只需明确调用哪份模型、输入怎么构造、何时保留一个分支。
+在 [Salesforce 的 SFR-AutoInfra](https://sfr-autornd.github.io/training_service/)<sup><a href="#ref-10">[10]</a></sup> 中，研究脚本可以创建客户端、请求采样、提交更新和保存模型。网关接收命令，调度器组织计算资源，工作进程执行具体计算，数据存储承接大批样本和返回结果。上层只需明确调用哪份模型、输入怎么构造、何时保留一个分支。
 
 ![Salesforce 原页调度图 · 网关处理命令，调度器分配容量，数据与结果另行传输。图中的运行与等待状态用于解释调用关系。](figures/AutoInfra_1.png)
 
@@ -241,7 +241,7 @@ LongCat-Flash-Lite 数学实验特意选了一份有缺陷的初始配方。训�
 
 ### Etched 如何衡量一个内核的性能
 
-[OpenAI × Etched](https://openai.com/index/faster-inference-with-etched/) 给模型陌生芯片的架构与编程文档，让它根据真实执行反馈写内核。一个从零实现的 Kimi K3 Gated MLA 内核，28 小时后达到估算 roofline 的 97%，余弦相似度超过 0.999。
+[OpenAI × Etched](https://openai.com/index/faster-inference-with-etched/)<sup><a href="#ref-11">[11]</a></sup> 给模型陌生芯片的架构与编程文档，让它根据真实执行反馈写内核。一个从零实现的 Kimi K3 Gated MLA 内核，28 小时后达到估算 roofline 的 97%，余弦相似度超过 0.999。
 
 Roofline 将这个算子的算术强度与硬件限制放在一起看。每搬运一个字节能做多少次运算，乘以可用带宽，给出带宽这一侧的上限。它和峰值算力中较小的一项决定估算上限。融合两个内核能减少中间结果的读写，也就可能改变算术强度。因而这张图首先说明，在特定实现和硬件约束下，模型能把一个关键算子推到多接近估计的上限。
 
@@ -249,7 +249,7 @@ Roofline 将这个算子的算术强度与硬件限制放在一起看。每搬�
 
 ### Ultrafast-Bench 让不同 Agent 优化同一条路径
 
-[Ultrafast-Bench](https://ultrafast-bench.github.io/) 固定 DeepSeek-V4.1-Flash、四张 GPU、张量并行度 4 和 batch size 1。参赛者拿到可以运行的起始引擎，能在指定块内改写、融合与调度内核。外部运行时和独立计时由评测方掌握。最终计入完整一轮解码，包含投机解码的草拟、验证与接受。
+[Ultrafast-Bench](https://ultrafast-bench.github.io/)<sup><a href="#ref-12">[12]</a></sup> 固定 DeepSeek-V4.1-Flash、四张 GPU、张量并行度 4 和 batch size 1。参赛者拿到可以运行的起始引擎，能在指定块内改写、融合与调度内核。外部运行时和独立计时由评测方掌握。最终计入完整一轮解码，包含投机解码的草拟、验证与接受。
 
 ![Ultrafast-Bench 总榜快照 · 左图比较 16 个模型各用 8 小时优化引擎的 API 估算费用与解码速度。右图横轴换成累计研发时间，追踪其中 3 个模型到 24 小时。两条橙线标出人类专家在 10 月 17 日和 12 月 10 日的成绩，分别为 824 和 1,056 tokens/s。](figures/UltraFast_0.png)
 
@@ -313,11 +313,69 @@ Salesforce 描述了一个已经接上部分环节的系统。团队用共享训
 
 ### 延伸阅读
 
-正文中的论文和项目名链接到原文。下表收录[详细精读](index.html)，包括方法、实验、原图与讨论。
+点击标题打开[详细精读](index.html)，点击编号查看原文出处。
 
 | 方向 | 精读报告 |
 |---|---|
-| Harness | [Meta-Harness](MetaHarness_Reading_Note.html) · [Harness²](Harness2_Reading_Note.html) · [AIDE²](AIDE2_Reading_Note.html) |
-| AutoData | [网页采集](AutoDataWeb_Reading_Note.html) · [预训练选数](AutoDataSelect_Reading_Note.html) · [Meta 合成数据](AutoDataSynth_Reading_Note.html) |
-| AutoTraining | [AutoSFT](AutoSFT_Reading_Note.html) · [AutoRL](AutoRL_Reading_Note.html) · [TinkerBench](TinkerBench_Reading_Note.html) |
-| AutoInfra | [Salesforce AutoInfra](AutoInfra_Reading_Note.html) · [OpenAI × Etched](Etched_Reading_Note.html) · [Ultrafast-Bench](UltraFast_Reading_Note.html) |
+| Harness | [Meta-Harness](MetaHarness_Reading_Note.html)<sup><a href="#ref-1">[1]</a></sup> · [Harness²](Harness2_Reading_Note.html)<sup><a href="#ref-2">[2]</a></sup> · [AIDE²](AIDE2_Reading_Note.html)<sup><a href="#ref-3">[3]</a></sup> |
+| AutoData | [网页采集](AutoDataWeb_Reading_Note.html)<sup><a href="#ref-4">[4]</a></sup> · [预训练选数](AutoDataSelect_Reading_Note.html)<sup><a href="#ref-5">[5]</a></sup> · [Meta 合成数据](AutoDataSynth_Reading_Note.html)<sup><a href="#ref-6">[6]</a></sup> |
+| AutoTraining | [AutoSFT](AutoSFT_Reading_Note.html)<sup><a href="#ref-7">[7]</a></sup> · [AutoRL](AutoRL_Reading_Note.html)<sup><a href="#ref-8">[8]</a></sup> · [TinkerBench](TinkerBench_Reading_Note.html)<sup><a href="#ref-9">[9]</a></sup> |
+| AutoInfra | [Salesforce AutoInfra](AutoInfra_Reading_Note.html)<sup><a href="#ref-10">[10]</a></sup> · [OpenAI × Etched](Etched_Reading_Note.html)<sup><a href="#ref-11">[11]</a></sup> · [Ultrafast-Bench](UltraFast_Reading_Note.html)<sup><a href="#ref-12">[12]</a></sup> |
+
+研究工作流 · [ARIS](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep)<sup><a href="#ref-13">[13]</a></sup>
+
+### 参考文献与项目
+
+<a id="ref-1"></a>**[1]** Yoonho Lee et al. · [Meta-Harness: End-to-End Optimization of Model Harnesses](https://arxiv.org/abs/2603.28052) · arXiv:2603.28052 · 2026
+
+<a id="ref-2"></a>**[2]** Ruiyao Xu et al. · [Harness²: Recursive Agent Harnessing for an Open World](https://arxiv.org/abs/2610.14224) · arXiv:2610.14224 · 2026
+
+<a id="ref-3"></a>**[3]** Dhruv Srikanth et al. · [Recursive self-improvement of AI research agents](https://arxiv.org/abs/2609.26457) · arXiv:2609.26457 · 2026
+
+<a id="ref-4"></a>**[4]** Tianyi Ma et al. · [AutoData: A Multi-Agent System for Open Web Data Collection](https://arxiv.org/abs/2505.15859) · arXiv:2505.15859 · 2025
+
+<a id="ref-5"></a>**[5]** Yan Meng et al. · [AutoData: Agentic Search for Pre-training Data Selection](https://arxiv.org/abs/2609.19754) · arXiv:2609.19754 · 2026
+
+<a id="ref-6"></a>**[6]** Ilia Kulikov et al. · [Autodata: An agentic data scientist to create high quality synthetic data](https://arxiv.org/abs/2606.25996) · arXiv:2606.25996 · 2026
+
+<a id="ref-7"></a>**[7]** Bingxiang He et al. · [AutoSFT: An Agentic System for Automated Data Research in Supervised Fine-Tuning](https://arxiv.org/abs/2610.22194) · arXiv:2610.22194 · 2026
+
+<a id="ref-8"></a>**[8]** Simon Tang et al. · [AutoRL: A Multi-Agent System towards Autonomous Reinforcement Learning](https://arxiv.org/abs/2611.17790) · arXiv:2611.17790 · 2026
+
+<a id="ref-9"></a>**[9]** Thinking Machines Lab · [TinkerBench: Measuring Agent Performance on Fine-Tuning Tasks](https://thinkingmachines.ai/news/tinkerbench/) · 2026-12-18
+
+<a id="ref-10"></a>**[10]** Salesforce AI Research · [SFR-AutoInfra: Infrastructure for rapid, parallel experimentation](https://sfr-autornd.github.io/training_service/) · 访问于 2026-12-20 · [MoP](https://arxiv.org/abs/2607.01844) · [TrainForge](https://sfr-autornd.github.io/trainforge/)
+
+<a id="ref-11"></a>**[11]** OpenAI · [From better models to faster inference with Etched](https://openai.com/index/faster-inference-with-etched/) · 2026-12-18
+
+<a id="ref-12"></a>**[12]** naive.ai · [Ultrafast-Bench](https://ultrafast-bench.github.io/) · 访问于 2026-12-20 · [技术详解](https://ultrafast-bench.github.io/details.html)
+
+<a id="ref-13"></a>**[13]** Ruofeng Yang, Yongcan Li, Shuai Li · [ARIS: Autonomous Research via Adversarial Multi-Agent Collaboration](https://arxiv.org/abs/2605.03042) · arXiv:2605.03042 · 2026 · [GitHub](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep#citation)
+
+### Please cite
+
+如果本文对你的研究有帮助，欢迎引用这篇博客。使用 ARIS 开展研究时，请引用 ARIS 原论文。
+
+**RSI blog**
+
+```bibtex
+@misc{yang2026rsi,
+  author = {Yang, Ruofeng},
+  title = {Why Treat {RSI} as Infrastructure?},
+  year = {2026},
+  month = dec,
+  howpublished = {ARIS Research Notes},
+  url = {https://wanshuiyin.github.io/ARIS-in-AI-Offer/blogs/rsi_as_infrastructure.html}
+}
+```
+
+**ARIS**
+
+```bibtex
+@article{yang2026aris,
+  title={ARIS: Autonomous Research via Adversarial Multi-Agent Collaboration},
+  author={Yang, Ruofeng and Li, Yongcan and Li, Shuai},
+  journal={arXiv preprint arXiv:2605.03042},
+  year={2026}
+}
+```
