@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="paper-reading-source" content="AutoInfra_Reading_Note.md">
+<meta name="paper-reading-sha256" content="b0729e4544bf3902147c90c9cd89e2de07803d71097eeea9fa8735eba49c4d04">
+<meta name="paper-reading-generated-at" content="2026-12-20 05:01 UTC">
+<title>Salesforce AutoInfra｜怎样把并行研究请求变成可训练、可追溯的模型更新</title>
+
+<style>
+  :root {
+    --bg: #f8f6f1;
+    --paper: #ffffff;
+    --ink: #1e242b;
+    --ink-soft: #4b5563;
+    --muted: #76818f;
+    --rule: #e6e1d6;
+    --accent: #1d4e89;
+    --accent-soft: #eef4fb;
+    --warm: #b45309;
+    --good: #166534;
+    --good-soft: #f0fdf4;
+    --warn: #9a3412;
+    --warn-soft: #fff7ed;
+    --bad: #991b1b;
+    --bad-soft: #fef2f2;
+    --code-bg: #f4f1ea;
+    --serif: "Source Serif 4", "Noto Serif SC", "Songti SC", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --mono: "JetBrains Mono", "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15.5px;
+    line-height: 1.78;
+    -webkit-font-smoothing: antialiased;
+  }
+  .layout {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 256px minmax(0, 1fr);
+    gap: 36px;
+    padding: 32px 28px 80px;
+    align-items: start;
+  }
+  .sidebar {
+    position: sticky;
+    top: 28px;
+    max-height: calc(100vh - 56px);
+    overflow-y: auto;
+    padding-right: 12px;
+    border-right: 1px solid var(--rule);
+  }
+  .toc-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 12px;
+  }
+  .toc-nav { display: flex; flex-direction: column; gap: 3px; }
+  .toc-nav a {
+    text-decoration: none;
+    color: var(--ink-soft);
+    font-size: 13px;
+    line-height: 1.45;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .toc-nav a:hover { background: var(--accent-soft); color: var(--accent); }
+  .toc-nav a.toc-h2 { font-weight: 600; color: var(--ink); margin-top: 5px; }
+  .toc-nav a.toc-h3 { padding-left: 18px; font-size: 12.5px; color: var(--muted); }
+  .main {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    padding: 40px 48px 54px;
+    box-shadow: 0 6px 28px rgba(24, 30, 38, 0.04);
+    min-width: 0;
+    overflow: hidden;
+  }
+  .eyebrow {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--warm);
+    margin: 0 0 8px;
+  }
+  h1.doc-title {
+    font-family: var(--serif);
+    font-size: 29px;
+    line-height: 1.32;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 0 0 14px;
+  }
+  .meta-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    font-size: 12px;
+    color: var(--muted);
+    padding-bottom: 18px;
+    border-bottom: 2px solid var(--accent);
+    margin-bottom: 22px;
+  }
+  .meta-bar code {
+    background: var(--code-bg);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-soft);
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--kpi-cols, 4), minmax(0, 1fr));
+    gap: 12px;
+    margin: 0 0 26px;
+  }
+  .kpi-card {
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 13px 15px;
+  }
+  .kpi-val {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1.15;
+  }
+  .kpi-lbl { font-size: 12.5px; font-weight: 600; color: var(--ink); margin-top: 4px; }
+  .kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  h2 {
+    font-family: var(--serif);
+    font-size: 21px;
+    color: var(--ink);
+    margin: 38px 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--rule);
+  }
+  h3 { font-size: 16.5px; font-weight: 700; color: var(--accent); margin: 26px 0 10px; }
+  p { margin: 0 0 14px; overflow-wrap: anywhere; }
+  ul, ol { margin: 0 0 16px; padding-left: 22px; }
+  li { margin-bottom: 6px; overflow-wrap: anywhere; }
+  strong { color: #11161c; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.87em;
+    background: var(--code-bg);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: #8c2f19;
+    overflow-wrap: anywhere;
+  }
+  pre {
+    background: var(--code-bg);
+    padding: 14px 16px;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+  pre code { background: transparent; padding: 0; color: var(--ink); }
+  .math-block { overflow-x: auto; margin: 16px 0; text-align: center; padding: 4px 0; }
+  hr { border: 0; border-top: 1px solid var(--rule); margin: 30px 0; }
+  .callout {
+    margin: 18px 0;
+    padding: 14px 18px;
+    border-radius: 8px;
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+    font-size: 14.8px;
+  }
+  .callout-title { font-weight: 700; font-size: 13.5px; color: var(--accent); margin-bottom: 6px; }
+  .callout-warn { border-left-color: var(--warm); background: var(--warn-soft); }
+  .callout-warn .callout-title { color: var(--warn); }
+  .callout-good { border-left-color: var(--good); background: var(--good-soft); }
+  .callout-good .callout-title { color: var(--good); }
+  .callout-bad { border-left-color: var(--bad); background: var(--bad-soft); }
+  .callout-bad .callout-title { color: var(--bad); }
+  .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+  img { max-width: 100%; height: auto; }
+  figure.paper-fig {
+    margin: 22px 0;
+    padding: 14px 16px 12px;
+    background: #fcfcfa;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    text-align: center;
+  }
+  figure.paper-fig img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 6px;
+    cursor: zoom-in;
+    transition: opacity 0.15s ease;
+  }
+  figure.paper-fig img:hover { opacity: 0.96; }
+  figure.paper-fig figcaption {
+    margin-top: 10px;
+    font-size: 12.8px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+  .table-wrap { width: 100%; overflow-x: auto; margin: 18px 0 24px; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.8px; line-height: 1.55; }
+  thead th {
+    background: #f4f1ea;
+    color: var(--ink);
+    font-weight: 700;
+    padding: 10px 11px;
+    border-top: 2px solid var(--ink);
+    border-bottom: 1.5px solid var(--ink-soft);
+    white-space: nowrap;
+  }
+  tbody td { padding: 9px 11px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  tbody tr:hover { background: #faf8f3; }
+  details {
+    margin: 12px 0;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--bg);
+    padding: 12px 16px;
+  }
+  details summary { cursor: pointer; font-weight: 700; color: var(--accent); list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::before { content: "▸ "; display: inline-block; }
+  details[open] summary::before { content: "▾ "; }
+  details p { margin-top: 10px; margin-bottom: 0; font-size: 14.5px; }
+  .lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 20, 26, 0.88);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 20px;
+    cursor: zoom-out;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img {
+    max-width: 94vw;
+    max-height: 82vh;
+    width: auto;
+    height: auto;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+  }
+  .lightbox-cap {
+    color: #e5e7eb;
+    font-size: 13px;
+    margin-top: 12px;
+    max-width: 820px;
+    text-align: center;
+  }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; padding: 16px 12px 56px; gap: 20px; }
+    .sidebar { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--rule); padding: 0 0 14px; }
+    .main { padding: 24px 18px 36px; border-radius: 10px; }
+    h1.doc-title { font-size: 22px; }
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    figure.paper-fig { padding: 10px; }
+  }
+
+:root{--bg:#f6f4ef;--ink:#1c292b;--ink-soft:#46575a;--accent:#12615b;--accent-soft:#eaf4f1;--rule:#dcded6;--muted:#5a696b}
+html{scroll-padding-top:20px;scroll-behavior:auto}body{font-size:16px;line-height:1.88}
+.main{border-radius:6px;box-shadow:none;padding-top:32px}
+.main .doc-title{font-size:clamp(25px,2.2vw,33px);line-height:1.42;letter-spacing:.002em;text-wrap:balance;overflow-wrap:anywhere}
+h2{font-size:23px;line-height:1.55;text-wrap:pretty}a{color:var(--accent);text-underline-offset:3px;overflow-wrap:anywhere}
+figure.paper-fig{background:white;padding:12px;border-radius:5px}figure.paper-fig figcaption{text-align:left;font-size:13px;line-height:1.65;padding:5px 4px 0}
+.toc-nav a{padding:7px 8px}.toc-nav a.seen{background:#deeae4;color:#144d44}.meta-bar{display:none}
+.eyebrow{text-transform:none;letter-spacing:.08em;font-size:12px;line-height:1.6}
+.callout{font-size:15.5px}.callout-title{font-size:14px}.kpi-card{border-radius:4px;border:0;border-top:2px solid #c1d2cc;background:#f6f8f6;overflow-wrap:anywhere}
+.kpi-grid{margin:18px 0 20px}.kpi-val{font-family:var(--sans);font-variant-numeric:tabular-nums;font-size:21px}
+table{min-width:480px}td{overflow-wrap:anywhere}.table-wrap{overscroll-behavior-inline:contain}
+.lightbox-cap{max-height:15vh;overflow:auto;flex-shrink:0}.lightbox.open img{flex-shrink:0;max-height:76vh}
+@media(max-width:960px){.layout{display:flex;flex-direction:column;padding:10px;gap:12px}.sidebar,.main{width:100%}.sidebar{padding:0 6px;border:none}.toc-label{display:none}.toc-nav{flex-direction:row;overflow-x:auto;scrollbar-width:thin;gap:6px}.toc-nav a.toc-h2,.toc-nav a.toc-h3{margin:0;white-space:nowrap;flex-shrink:0;background:#ebece4;font-size:12px}.toc-nav a.seen{background:#d9e8e2}.main{padding:21px 16px 32px}.main .doc-title{font-size:23px}.eyebrow{font-size:11px;letter-spacing:.025em}.kpi-grid{gap:6px}.kpi-val{font-size:17px}.kpi-card{padding:9px}.kpi-grid .kpi-card:nth-child(3):last-child{grid-column:1/-1}.kpi-sub{font-size:11px}.kpi-lbl{font-size:12px}figure.paper-fig{padding:6px}h2{font-size:20px}.callout{padding:12px}body{font-size:15.5px}}
+@media print{body{background:white}.layout{display:block;padding:0}.sidebar{display:none}.main{padding:0;border:0}figure,.callout,details,table{break-inside:avoid}h2,h3{break-after:avoid}details>*{display:block!important}}
+</style>
+<style id="bilingual">html body button.lang-toggle{
+ --fg:#23655d;
+ display:inline-flex;box-sizing:border-box;align-items:center;justify-content:center;gap:0;
+ border-radius:20px;background:#f4f2eb;border:1px solid #dcdbce;color:#615e53;
+ height:32px;min-width:69px;width:auto;max-width:none;flex:none;justify-self:start;
+ font:600 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;
+ line-height:1;padding:2px;margin:0;cursor:pointer;letter-spacing:.01em;white-space:nowrap;
+ text-decoration:none;vertical-align:middle;text-indent:0;
+}
+html body .lang-toggle>span{font:inherit;color:inherit;line-height:26px;height:26px;box-sizing:border-box;min-width:31px;border-radius:16px;display:inline-block;text-align:center;margin:0;padding:0 5px}
+html:not([lang=en]) body .lang-toggle>span:first-child,html[lang=en] body .lang-toggle>span:last-child{background:#23655d;color:#fff}
+html body button.lang-toggle:hover{border-color:#23655d;background:#e9f1eb;color:#1c4f48}
+html body button.lang-toggle:focus-visible{outline:3px solid #c0836c;outline-offset:3px}
+html body .lang-toggle.standalone,html body .lang-toggle.floating{
+ position:fixed;top:14px;right:16px;z-index:9;box-shadow:0 2px 10px #17262611;
+}
+html body .lang-toggle.in-toc{margin:12px 0 0 12px}
+html body .lang-toggle.floating{display:none;top:auto;right:14px;bottom:68px}
+html body .lang-toggle i{display:none}
+html[lang=en] main p,html[lang=en] p,html[lang=en] figcaption{ text-align:left;word-break:normal;overflow-wrap:break-word }
+html[lang=en] h1,html[lang=en] h2,html[lang=en] h3,html[lang=en] h4,html[lang=en] h5{text-wrap:balance;word-break:normal;letter-spacing:-.012em}
+html[lang=en] body{word-break:normal}
+html[lang=en] main>p,html[lang=en] .main p{line-height:1.7}
+html[lang=en] #reader .pnav b,html[lang=en] #outline .pnav b{min-width:0}
+#reader .pnav .lang-toggle,#outline .pnav .lang-toggle{margin-left:auto}
+#reader .lang-toggle+.close,#outline .lang-toggle+.close,#present .lang-toggle+.close{margin-left:0}
+#present .pnav .lang-toggle{margin-left:auto}
+#present #slidelist{flex:1 1 auto;min-width:18px}
+html[lang=en] .hero h1{font-size:clamp(32px,4.6vw,55px);line-height:1.11;letter-spacing:-.042em}
+html[lang=en] .hero h1 i{font-size:1em}
+html[lang=en] .hero .loop text{font-size:11.8px}
+html[lang=en] .hero .loop text[y="65"]{font-size:9px}
+html[lang=en] .hero .loop text[y="178"]{font-size:13px}
+html[lang=en] .doc-title{line-height:1.2}
+html[lang=en] .toc-nav a{line-height:1.4;word-break:normal}
+html[lang=en] .kpi-card,html[lang=en] .kpi{min-width:0;overflow-wrap:anywhere}
+html[lang=en] .range .val{min-width:76px}
+html[lang=en] .chart h4{line-height:1.27}
+html[lang=en] .graphnote,html[lang=en] .method,html[lang=en] figcaption{line-height:1.5}
+html[lang=en] .chart .choice{row-gap:5px}
+html[lang=en] .overview td,html[lang=en] .overview th{line-height:1.5}
+html[lang=en] .special .rnav button{white-space:nowrap}
+html[lang=en] #stage .tree figcaption{font:14px/1.38 var(--sans)}
+html[lang=en] #stage .exhibit>h4{line-height:1.18}
+html[lang=en] #stage .chart h4{font-size:clamp(17px,2.5vh,29px)}
+html[lang=en] #stage .graphnote{font-size:14px;line-height:1.36}
+html[lang=en] #stage .trainpair .chart .choice{gap:5px}
+html[lang=en] .chart select{min-width:0}
+html[lang=en] #toc a{line-height:1.4}
+html[lang=en] .ref{white-space:nowrap}
+html[lang=en] #reader .pnav b{line-height:1.25}
+@media(max-width:975px){
+ html body .lang-toggle.floating.shown{display:inline-flex}
+ html body .lang-toggle.standalone{top:8px;right:10px}
+ html body:has(.lang-toggle.standalone) .eyebrow{padding-right:70px}
+}
+@media(max-width:680px){
+ html body .lang-toggle.floating{bottom:61px;right:10px}
+ html body button.lang-toggle{min-width:58px;height:29px;font-size:11px}
+ html body button.lang-toggle>span{line-height:23px;height:23px;min-width:26px}
+ .mast .tools{gap:9px}
+ .tools #show{gap:5px;padding:6px}
+ .tools #show svg{height:16px;width:16px}
+ #reader .pnav,#outline .pnav{gap:6px}
+ #reader .pnav b,#outline .pnav b{max-height:3.9em;line-height:1.22;overflow:auto;font-size:12px}
+ #reader .rnav,#outline .rnav{padding:4px 8px 8px;gap:3px;flex-wrap:wrap}
+ #reader .rnav button,#outline .rnav button{font-size:12px;padding:5px}
+ #reader .rnav #prevdoc,#reader .rnav #nextdoc{padding:5px 8px}
+ #present .pnav{gap:4px;padding-inline:7px}
+ #present .pnav .count{font-size:11px;white-space:nowrap}
+ #present .pnav :is(.prev,.next){padding:5px 7px}
+ #present #slidelist{width:auto;max-width:100%;font-size:12px}
+ #present .pnav button.close,#reader .pnav button.close{font-size:0;padding:2px 8px}
+ #present .pnav button.close::after,#reader .pnav button.close::after{content:"×";font:17px/1.35 var(--sans)}
+ html[lang=en] .hero h1{font-size:clamp(35px,8.9vw,43px)}
+ html[lang=en] .chart button,html[lang=en] #stage .chart button{font-size:12px;padding:5px 7px}
+ html[lang=en] .chart .choice{flex-wrap:wrap}
+ html[lang=en] .overview td{font-size:13px}
+ html[lang=en] main>p{font-size:17px}
+ html[lang=en] .mast .tools a{font-size:12px}
+ html[lang=en] .chart .charthead small{max-width:43%}
+ html[lang=en] .chart .graphnote{font-size:13px}
+ html[lang=en] .range{gap:5px}
+ html[lang=en] .range .val{min-width:60px;font-size:12px}
+ html[lang=en] .range input{min-width:44px}
+ html[lang=en] .range span{font-size:12px}
+ html[lang=en] #stage .tree figcaption{font-size:12px}
+ html[lang=en] footer{font-size:12px}
+}
+@media(max-width:374px){.tools #show svg{display:none}.tools a sup{display:none}.mast .tools{gap:5px}.mast .home svg{width:22px}.mast .home b{font-size:13px}}
+@media print{html body button.lang-toggle{display:none!important}}
+
+html[lang=en] .nest-art [data-layer="2"] text:last-of-type{font:11.8px Georgia,serif!important;letter-spacing:-.12px}
+html[lang=en] #stage .process-field button{font-size:15px;white-space:normal;padding-inline:6px;line-height:1.25}
+html[lang=en] .process-diagram button{white-space:normal;overflow-wrap:normal}
+html[lang=en] .process-field button{font-size:13.5px;padding-inline:3px;line-height:1.18}
+@media(max-width:600px){html[lang=en] #stage .process-field button,html[lang=en] .process-field button{font-size:11px}}
+@media(max-width:975px){html body .lang-toggle.in-toc{display:none}}
+@media(max-width:680px){html[lang=en] table.overview td:nth-child(3):before{content:"Test · "}}
+html[lang=en] .hero h1{font-family:Georgia,"Times New Roman",serif;font-weight:700;letter-spacing:-.034em}
+html[lang=en] .bodygrid main>h2{line-height:1.24}
+html[lang=en] .range .val{white-space:nowrap}
+html[lang=en] .doc-title{font-family:Georgia,"Times New Roman",serif}
+html[lang=en] .rnav{font-variant-numeric:tabular-nums}
+html[lang=en] .main{overflow-wrap:break-word}
+html[lang=en] .doc-title,html[lang=en] .paper-fig figcaption{overflow-wrap:anywhere}
+html[lang=en] #stage .nest-art [data-layer="2"] text:last-of-type{font:12px Georgia,serif!important}
+html[lang=en] .mini .stats{gap:10px}
+html[lang=en] .mini text{font-size:10px}
+html[lang=en] .mini button{white-space:normal}
+html body:has(.lang-toggle.standalone) :is(.layout,.main){min-width:0}
+html body:has(.lang-toggle.standalone)>small:first-of-type{padding-right:82px;display:inline-block}
+html body:has(.lang-toggle.standalone) header>.label{padding-right:82px}
+</style><style>.backlinks{display:flex;gap:12px;margin:0 0 14px;font:600 13px/1.6 system-ui;color:#23655d}.backlinks a{color:inherit;text-decoration:none}.backlinks a:hover{text-decoration:underline}
+html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script></head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="toc-label">Contents · 目录</div>
+    <nav class="toc-nav">
+      <a class="toc-h2" href="#1-先确定要缩短哪一段研究循环">1. 先确定要缩短哪一段研究循环</a>
+<a class="toc-h2" href="#2-五步-api-怎样组织一次更新">2. 五步 API 怎样组织一次更新</a>
+<a class="toc-h2" href="#3-轻量控制和大载荷为什么分开">3. 轻量控制和大载荷为什么分开</a>
+<a class="toc-h2" href="#4-mop-先解决持久状态再解决瞬时峰值">4. MoP 先解决持久状态，再解决瞬时峰值</a>
+<a class="toc-h2" href="#5-同一批-rank-怎样容纳不同组件并行">5. 同一批 rank 怎样容纳不同组件并行</a>
+<a class="toc-h2" href="#6-专家词表和-optimizer-的三个峰值怎样被移走">6. 专家、词表和 optimizer 的三个峰值怎样被移走</a>
+<a class="toc-h2" href="#7-表-2-的每一个吞吐比较如何成立">7. 表 2 的每一个吞吐比较如何成立</a>
+<a class="toc-h2" href="#8-表-3-为什么决定了对照的可信范围">8. 表 3 为什么决定了对照的可信范围</a>
+<a class="toc-h2" href="#9-项目页图-7lora-和-k3-分别测了什么">9. 项目页图 7、LoRA 和 K3 分别测了什么</a>
+<a class="toc-h2" href="#10-成本面板需要复算的单位">10. 成本面板需要复算的单位</a>
+<a class="toc-h2" href="#11-调用方的能力成绩与工程优化要独立归属">11. 调用方的能力成绩与工程优化要独立归属</a>
+<a class="toc-h2" href="#12-rsi-反馈是否真正回到了改进者">12. RSI 反馈是否真正回到了改进者</a>
+<a class="toc-h2" href="#13-六个研究讨论与完整回答">13. 六个研究讨论与完整回答</a>
+    </nav>
+  </aside>
+  <main class="main"><div class="backlinks" data-skip-lang>← <a href="index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div>
+    <div class="eyebrow">RSI  /  详细精读  10    ·    Infra · 训练服务与推理优化</div>
+    <h1 class="doc-title">Salesforce AutoInfra｜怎样把并行研究请求变成可训练、可追溯的模型更新</h1>
+    <div class="meta-bar">
+      <span>Source: <code>AutoInfra_Reading_Note.md</code></span>
+      <span>SHA256: <code>b0729e4544bf</code></span>
+      <span>Rendered: 2026-12-20 05:01 UTC</span>
+      <span>点击任意原图可放大查看（Esc 关闭）</span>
+    </div>
+    <div class="kpi-grid" style="--kpi-cols:2"><div class="kpi-card"><div class="kpi-val">393</div><div class="kpi-lbl">全参数训练 tokens/s/GPU</div><div class="kpi-sub">120B · 16 张 H200 · 1M 上下文</div></div><div class="kpi-card"><div class="kpi-val">276.63M</div><div class="kpi-lbl">每小时处理的训练 tokens</div><div class="kpi-sub">GPT-OSS-120B · LoRA · 8 张 H200</div></div></div>
+    <div class="callout callout-info"><div class="callout-title">一句话总结</div><p>AutoInfra 将研究决策与共享 GPU 执行分开，用持久请求、弹性 worker 和模型版本接口承接实验，再以分组件并行的 MoP 训练栈支撑超大 MoE 长上下文训练。服务架构、训练吞吐、研究能力增益来自不同层次的证据，需要分别验证。</p></div>
+<p>杨若峰 · RSI Seminar 详细精读。核心来源是 Salesforce AI Research 的 <a href="https://sfr-autornd.github.io/training_service/" target="_blank" rel="noopener noreferrer">AutoInfra 项目页</a>，本地网页快照读取于 2026 年 12 月 20 日。技术论文为 Xuan-Phi Nguyen、Shrey Pandit、Yiran Zhao 等人的 <em>Mixture-of-Parallelisms: Towards Memory-Efficient Training Stack for Mixture-of-Experts Models</em>，<a href="https://arxiv.org/abs/2607.01844" target="_blank" rel="noopener noreferrer">arXiv 2607.01844v1</a>，2026 年 7 月 2 日，9 页，标注为初步工作中的 System Card。本文还交叉阅读 SFR 总览、TrainForge 与 AutoR&amp;D-Engineer 页面，后文明确各项结果的来源。</p>
+<h2 id="1-先确定要缩短哪一段研究循环">1. 先确定要缩短哪一段研究循环</h2>
+<p>一个训练研究 agent 会提出新数据、新损失或新课程，然后采样轨迹、评分、更新模型、检查验证集，再决定下一步。每个环节需要不同资源。工具调用和长轨迹采样可能主要占推理容量，反向传播占训练容量，模型存取又占存储和网络。如果每个研究者始终独占一组 GPU，等工具或评分时设备也被占着。另一位研究者即便有待执行更新，也未必能利用闲置容量。</p>
+<p>AutoInfra 页面把这个问题称为共享训练基础设施。原先 SFR-RL 是集成式强化学习框架，TrainForge 并发开展更多实验后，团队将资源管理从研究循环拆出，提供受 Tinker 启发的训练 API。TrainForge 决定尝试什么，AutoInfra 处理请求到结果的执行。研究方仍须定义数据、奖励、算法和预算，服务方负责模型访问、GPU 放置、状态更新与结果保存，见原页 Why AutoInfra。</p>
+<p>这一区分直接影响评价。更快执行一次反向传播，不必然让研究者更快找到有效方法。若主要时间花在工具等待、错误假设或评分，训练吞吐提升只能改善其中一段。反过来，一个暂时没有提高训练速度、却减少重复恢复或排队的服务，也可能显著缩短实验周期。本文的架构分析关注这种接口，MoP 论文则量化特定训练计算的内存与吞吐。</p>
+<h2 id="2-五步-api-怎样组织一次更新">2. 五步 API 怎样组织一次更新</h2>
+<p>原页演示依次展示 create client、generate、compute loss、optimizer step 和 save model。它是一张界面动画，用来讲请求和产物流转，没有提供这五步各自的生产延迟测量。图中的 worker 数、队列位置与用户状态也属于调度示意，不能当作一场并发压测的结果。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1680/1274" loading="lazy" src="figures/AutoInfra_0.png" alt="原页训练 API 五步演示，客户端建立阶段。研究脚本提供提示、样本与更新请求，AutoInfra 为所选模型和工作负载分配容量。此图解释接口，不提供吞吐测量。" onclick="openLightbox(this.src, this.alt)"><figcaption>原页训练 API 五步演示，客户端建立阶段。研究脚本提供提示、样本与更新请求，AutoInfra 为所选模型和工作负载分配容量。此图解释接口，不提供吞吐测量。</figcaption></figure>
+<p>从一次工具使用 RL 实验理解，每次 generate 要绑定采样的模型版本，返回回答或行动轨迹。研究侧根据环境结果构造奖励和训练样本，决定哪些 token 或回合参与 loss，再请求 forward/backward。optimizer step 更新参数，save model 形成可检索 checkpoint。页面给出流程能力，未在演示中展开具体 GRPO 损失、mask 结构或重要性权重公式。</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">接口阶段</th><th style="text-align:left">研究端负责的决定</th><th style="text-align:left">服务端承接的工作</th><th style="text-align:left">必须保留的版本关系</th></tr></thead><tbody><tr><td style="text-align:left">Create client</td><td style="text-align:left">模型、训练或采样模式</td><td style="text-align:left">分配对应模型容量</td><td style="text-align:left">客户端指向的模型与配置</td></tr><tr><td style="text-align:left">Generate</td><td style="text-align:left">任务、采样参数与次数</td><td style="text-align:left">推理执行与返回结果</td><td style="text-align:left">轨迹由哪版参数产生</td></tr><tr><td style="text-align:left">Compute loss</td><td style="text-align:left">样本、奖励及学习信号</td><td style="text-align:left">模型前反向与梯度计算</td><td style="text-align:left">使用的数据和 loss 定义</td></tr><tr><td style="text-align:left">Optimizer step</td><td style="text-align:left">更新时机和优化设置</td><td style="text-align:left">实际应用参数更新</td><td style="text-align:left">更新前后状态的对应关系</td></tr><tr><td style="text-align:left">Save model</td><td style="text-align:left">选择保留与比较的版本</td><td style="text-align:left">保存和检索 checkpoint</td><td style="text-align:left">后续采样、评价的模型身份</td></tr></tbody></table></div>
+<p>这些关系能支撑分叉实验。两个研究方案从相同 checkpoint 开始，用不同数据或损失训练，再冻结评价。若没有可追溯版本，很容易把旧采样、新参数和不同课程混在一起。原页说明了保存与检索的能力，并未给出完整的一致性协议或所有并发写者的语义，因此不能仅凭 API 顺序断言服务已经实现任意算法的严格事务隔离。</p>
+<h2 id="3-轻量控制和大载荷为什么分开">3. 轻量控制和大载荷为什么分开</h2>
+<p>Gateway 记录请求，Orchestrator 分配、创建、复用或回收 GPU worker，大批序列与训练载荷、进度和结果交给持久数据库。请求入口因此不必一直绑定 GPU 任务的全部生命周期。网页称这种设计让网关中断后仍能保留工作并恢复，见 Scaling and Parallelism 的 Persistent requests 说明。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1680/1190" loading="lazy" src="figures/AutoInfra_1.png" alt="原页请求调度示意。Gateway 接轻命令，Orchestrator 管理容量，数据库承接大载荷、进度和结果，worker 执行计算。4GPU 和 active/waiting 标签均为动画例子。" onclick="openLightbox(this.src, this.alt)"><figcaption>原页请求调度示意。Gateway 接轻命令，Orchestrator 管理容量，数据库承接大载荷、进度和结果，worker 执行计算。4GPU 和 active/waiting 标签均为动画例子。</figcaption></figure>
+<p>所谓“数十万并发 forward_backward 和 generate 请求”是服务承接调用规模的能力主张，不能换成同时更新数十万个模型。请求可能等待，也可能由一个多卡 worker 处理。原页还说兼容配置可共享或在数秒内重分配 worker，这个条件很关键。权重、并行布局和运行状态不兼容时，迁移容量可能涉及加载、初始化和缓存成本，网页没有报告所有配置下的统一时间分布。</p>
+<p>研究服务的好坏因而需要多层指标。入口吞吐回答网关能否及时接单，排队延迟回答资源何时可用，实际 tokens/s 回答计算速度，模型版本可追踪性回答结果能否复查。页面架构支持这些量可以被记录，没有展示完整混合负载压测或请求延迟分位数。把图中队列动画当成调度算法优越性的实证，会跳过最需要测量的一层。</p>
+<h2 id="4-mop-先解决持久状态再解决瞬时峰值">4. MoP 先解决持久状态，再解决瞬时峰值</h2>
+<p>训练一万亿参数的模型，问题不只在权重。MoP 论文第 3 页式 1 采用 bf16 工作参数、bf16 梯度、fp32 master 参数和 AdamW 两个动量的内存模型，合计约 <code>2Θ + 2Θ + 12Θ = 16Θ bytes</code>。Θ为可训练参数数。Θ等于一万亿时，未经切分的这些状态约为 16TB，属于量级计算，不包含激活和通信 buffer。</p>
+<p>ZeRO-3/FSDP 将持久状态分到 W 个设备，理想持久部分变成约 16Θ/W。即便以 96 卡分摊一万亿参数，也约为每卡 167GB 十进制字节，尚未算激活，说明把 optimizer 状态放到主机内存仍可能必要。这个算术仅解释压力，没有把它当作论文对每卡实际峰值的测量。</p>
+<p>长上下文增加的是另一类瞬时状态。第 5 页式 4 把 attention 激活写成 O(NH)，MoE 峰值包括 O(NkH+NᵣI)，词表投影为 O(NV)。N 是本设备 token 数，H 为 hidden width，k 为每 token 激活专家数，Nᵣ是该 rank 收到的 token-expert 分派量，I 为专家中间维度。参数切片能缓解权重，却不会自动缩小每份 token 的激活，也不会自动消除最热专家的路由 buffer。</p>
+<p>因此 MoP 按组件选择并行和搬运策略。它的目标是在 GPU 显存、CPU 内存和互连之间寻找可运行点，并以保持计算语义的方式重新放置工作。原文“lossless”指不通过近似、稀疏化或改变目标来换内存，仍应区分数学计算等价与浮点实现下逐 bit 一致。论文对词表投影说到 numerical precision，未提供全系统每一步逐 bit 相同的证明。</p>
+<h2 id="5-同一批-rank-怎样容纳不同组件并行">5. 同一批 rank 怎样容纳不同组件并行</h2>
+<p>经典三维并行常把 data、tensor 与 pipeline 视作独立轴，设备预算类似 W=d×t×p。一条全局布局需要同时照顾 attention、专家、输出投影和 optimizer，容易让某一组件的瓶颈决定所有组件的安排。MoP 改用同一批 W ranks 上的重叠子组，为不同组件分别选择子组大小，见论文§3.2 与图 1。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1156/618" loading="lazy" src="figures/AutoInfra_mop1.png" alt="MoP 原图 1，PDF 第 4 页。底部各 GPU 持有不同 token 片段，attention、专家与词表投影使用不同通信关系；它们共享设备集合，不把所有并行度简单相乘。" onclick="openLightbox(this.src, this.alt)"><figcaption>MoP 原图 1，PDF 第 4 页。底部各 GPU 持有不同 token 片段，attention、专家与词表投影使用不同通信关系；它们共享设备集合，不把所有并行度简单相乘。</figcaption></figure>
+<p>dense 路径用参数切分，执行某层前 all-gather 所需权重，反向时 reduce-scatter 梯度。专家占目标 MoE 总参数的约 98%—99%，dense 只占少部分，因此作者认为它的 gather 绝对开销可控制。这个比例依赖所研究稀疏模型，不能搬到普通 dense transformer 上。</p>
+<p>attention 采用 Ulysses 式序列并行。长度 S 被 D 个 rank 分担，每 rank 在块外持有 S/D 个 token、完整 hidden width。块内 all-to-all 改成持有完整序列但仅 H/D 的 head 宽度，算完再交换回来。两种布局的本地激活都约 O(SH/D)，使 softmax 仍看到完整序列。FlashAttention 避免显式 S²矩阵，序列分片继续减少 Q/K/V 等线性随 S 增长的激活，两者解决的内存部分不同。</p>
+<p>专家权重则组合 expert parallel 与专家内部切分，让每 rank 持久专家参数约Θexp/W，同时调整路由量与权重 gather 的取舍。序列组 D 与专家组大小可以分开调，减少一种组件的激活不必强迫其他组件采用同样的分片度。论文给出设计原则和内存模型，没有逐项列出每个最终模型采用的全部 MoP 子组参数。</p>
+<h2 id="6-专家词表和-optimizer-的三个峰值怎样被移走">6. 专家、词表和 optimizer 的三个峰值怎样被移走</h2>
+<p>LLEP 针对专家负载不均。某个热门专家所在 rank 收到大量 token 时，把部分 token 连同对应专家参数迁到较空闲 rank，仍计算原先分派的专家。变的是执行位置，token-to-expert 语义不变。MoP 在此基础上重叠路由通信与专家计算，减少输入、dispatch buffer 和中间激活同时存活的比例，见§3.3。</p>
+<p>这一节援引早先 LLEP 工作最高 5 倍专家层速度与 4 倍峰值内存改善，不能将其当成本论文整体训练的额外乘数。MoP 自己的整体收益由表 2 给出，本文没有提供“5 倍再乘 8.2 倍”的实验。分层结果能解释机制，不同论文、层级与工作负载的比值不能连乘。</p>
+<p>词表投影把本地 N×H 激活乘 H×V 矩阵，若物化 N×V logits，长上下文与大词表会形成巨大 buffer。MoP 分块合并部分贡献，计算精确的每 token loss 和梯度，把峰值限制到约 O(NV/P)，P 为投影子组大小，见§3.4。对于负对数似然，需要目标 logit 与全词表 log-sum-exp，不能简单丢弃未在本 rank 的词类。原文式 5 写成目标 logit 减 log-sum-exp，是对数似然形式，若称为需最小化的交叉熵应加负号。</p>
+<p>optimizer 状态中的 master、m、v 主要放在 host，通过计算与通信重叠，使更新尽量不落在关键路径。§3.5 声称成本可被已有 backward 等工作覆盖，同时保持小的 device 工作集。它没有公开足以完全重建调度的 chunk 大小、同步点和全部算子流水线代码。应把“关键路径开销被隐藏”理解成依赖带宽和重叠条件的系统机制，不能当作 optimizer 从此无时间或能耗成本。</p>
+<h2 id="7-表-2-的每一个吞吐比较如何成立">7. 表 2 的每一个吞吐比较如何成立</h2>
+<p>MoP 表 2 测的是每 GPU 每秒训练 tokens。模型分别用 2、8、12 个 8×H200 节点，也就是 16、64、96 张卡，比较同一模型、同一节点数和相同上下文时的 MoP 与 FSDP-best。表内 FSDP-best 来自 TorchTitan/FSDP2、允许 TP/CP/EP 和 CPU offload 的调优组合，不是未经调参的普通 FSDP，见§4。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1156/1023" loading="lazy" src="figures/AutoInfra_mop23.png" alt="MoP 原表 2、3，PDF 第 8 页。表 2 同时列可运行点和 OOM，表 3 公开对应调优基线。1T、256K 为 140 比 17，1M 为 100 比 OOM，两类结果含义不同。" onclick="openLightbox(this.src, this.alt)"><figcaption>MoP 原表 2、3，PDF 第 8 页。表 2 同时列可运行点和 OOM，表 3 公开对应调优基线。1T、256K 为 140 比 17，1M 为 100 比 OOM，两类结果含义不同。</figcaption></figure>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">模型与 GPU</th><th style="text-align:left">上下文</th><th style="text-align:left">MoP tokens/s/GPU</th><th style="text-align:left">FSDP-best</th><th style="text-align:left">可支持的结论</th></tr></thead><tbody><tr><td style="text-align:left">120B，16 卡</td><td style="text-align:left">128K</td><td style="text-align:left">1043</td><td style="text-align:left">223</td><td style="text-align:left">约 4.7 倍实测吞吐</td></tr><tr><td style="text-align:left">120B，16 卡</td><td style="text-align:left">1M</td><td style="text-align:left">393</td><td style="text-align:left">OOM</td><td style="text-align:left">本配置可运行性扩大</td></tr><tr><td style="text-align:left">600B，64 卡</td><td style="text-align:left">64K</td><td style="text-align:left">236</td><td style="text-align:left">39</td><td style="text-align:left">约 6.1 倍实测吞吐</td></tr><tr><td style="text-align:left">600B，64 卡</td><td style="text-align:left">1M</td><td style="text-align:left">213</td><td style="text-align:left">OOM</td><td style="text-align:left">本配置可运行性扩大</td></tr><tr><td style="text-align:left">1T，96 卡</td><td style="text-align:left">128K</td><td style="text-align:left">166</td><td style="text-align:left">25</td><td style="text-align:left">约 6.6 倍实测吞吐</td></tr><tr><td style="text-align:left">1T，96 卡</td><td style="text-align:left">256K</td><td style="text-align:left">140</td><td style="text-align:left">17</td><td style="text-align:left">约 8.2 倍实测吞吐</td></tr><tr><td style="text-align:left">1T，96 卡</td><td style="text-align:left">1M</td><td style="text-align:left">100</td><td style="text-align:left">OOM</td><td style="text-align:left">无有限速度分母，不能报加速倍数</td></tr></tbody></table></div>
+<p>1T 的 256K 行是理解结果最直接的一点。140 除 17 约为 8.24，对应原表 8.2 倍。到 1M 时 FSDP 没有速度读数，OOM 不是零吞吐观测，不能写“无限加速”。它说明在相同硬件预算和作者选择的基线实现下，MoP 完成了对照没有跑通的配置。若给基线增加硬件或换其他算法，结论是否保持需要新实验。</p>
+<p>跨模型的 393、213、100 不能当作同一个模型加卡的扩展曲线，因为参数量和节点数同时改变。1T 在 128K、256K、512K、1M 的 MoP 吞吐为 166、140、108、100，仍随上下文增大下降。正文“吞吐近乎平坦”更适合 600B 后半段的 225、213、213，不能推广到每个规模都完全不受长度影响。</p>
+<p>原文摘要说基线在 64—128K 之后 OOM，表 2 的 1T 却能到 256K。应以逐行表格界定可运行边界，不能抹掉这个例外。120B 在 256K 起 OOM，600B 在 128K 起 OOM，1T 在 512K 起 OOM，各有不同阈值。</p>
+<h2 id="8-表-3-为什么决定了对照的可信范围">8. 表 3 为什么决定了对照的可信范围</h2>
+<p>表 3 对 120B 列出 FSDP=1、EP=16、CP=16、TP 为空、无 CPU offload；600B 为 16、8、2、2 并启用 offload；1T 为 3、96、4、8 并启用 offload。这张表的作用是说明对照已尝试多个并行轴和卸载，而非拿一个显存利用很差的朴素实现作陪衬。正文称对每模型扫这些轴，再选能装下且吞吐最高者。</p>
+<p>但表 3 也不是一份完整运行配置。各列涉及共享设备上的分组，不能把所有数值机械相乘来推断物理卡数，特别是 120B 的 EP 与 CP 都为 16，而实际只有 16 卡。文中没有在该表详解所有 group 映射、搜索范围与逐点调参历史，复现仍需配置文件和代码。它支持“比文中已调优基线更快”，不证明已经超过所有可能的并行布局。</p>
+<p>论文也没有报告多个重复运行的误差条、长期训练曲线和下游任务质量比较。吞吐收益不能直接变成训练同等质量少用几倍时间的结论，除非进一步确认训练语义、收敛和有效 token 预算。MoP 的 lossless 设计为此提供强动机，仍应把算法语义与实际大规模收敛证据分开。</p>
+<p>§4 限制写得很明确。参数切分和 all-to-all 让系统依赖高速互连，一旦带宽变差或设备增多导致通信无法被计算遮住，优势会下降。在其他区域，pipeline parallel 或更独立的数据并行维度可能以更多内存换回吞吐。MoP 更接近显存是主约束时的设计端点，不能因为当前表格好就主张所有集群都应使用它。</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">证据项</th><th style="text-align:left">模型与硬件</th><th style="text-align:left">数据或长度</th><th style="text-align:left">对照与重复口径</th></tr></thead><tbody><tr><td style="text-align:left">MoP 吞吐</td><td style="text-align:left">120B/600B/1T，16/64/96 张 H200</td><td style="text-align:left">从零训练，64K 到 1M 上下文</td><td style="text-align:left">调优 FSDP2/TorchTitan，未报告多次重跑误差条</td></tr><tr><td style="text-align:left">服务全参数面板</td><td style="text-align:left">沿用三个规模及设备数</td><td style="text-align:left">只选 1M 工作点</td><td style="text-align:left">数值与 MoP 表 2 一致，非独立网关压测</td></tr><tr><td style="text-align:left">服务 LoRA 容量</td><td style="text-align:left">20B/266B/1T，2/4/8 张 H200</td><td style="text-align:left">页面未给统一上下文</td><td style="text-align:left">展示最小使用配置，缺少同质量速度对照</td></tr><tr><td style="text-align:left">成本样例</td><td style="text-align:left">GPT-OSS-120B，8 张 H200 节点</td><td style="text-align:left">276.63M 训练 tokens/小时</td><td style="text-align:left">快照报价，排除存储与传输</td></tr><tr><td style="text-align:left">训练推理一致性</td><td style="text-align:left">8B dense、30B MoE</td><td style="text-align:left">页面未详述采样数据分布</td><td style="text-align:left">报告 K3 点值，未给误差统计</td></tr></tbody></table></div>
+<p>表 2 也没有单独关闭专家重叠、词表分块或 optimizer 流水线的逐项消融。因此可以从内存公式理解设计动机，从整体对照确认组合效果，却无法把 8.2 倍精确分摊成三项独立贡献。进一步验证可以固定模型、数据形状和硬件，只改变单个组件，并记录峰值、通信等待和 step 时间，避免将多个缓解同一峰值的收益重复相加。</p>
+<h2 id="9-项目页图-7lora-和-k3-分别测了什么">9. 项目页图 7、LoRA 和 K3 分别测了什么</h2>
+<p>AutoInfra 项目页的全参数面板只展示 MoP 表 2 的一百万 token 切片。120B 的 393 对应 16 卡，600B 的 213 对应 64 卡，1T 的 100 对应 96 卡，这些数值与论文表 2 一致。网页能把论文的容量点带入服务介绍，不能据此推出整个服务网关、数据库和调度器已经一起经历同样的端到端负载测试。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1677/1043" loading="lazy" src="figures/AutoInfra_full.png" alt="原页图 7 全参数面板。上下文固定 1M，纵轴 tokens/s/GPU，三列模型与总 GPU 数同时改变。对照 OOM 应读成运行边界而非有限加速比。" onclick="openLightbox(this.src, this.alt)"><figcaption>原页图 7 全参数面板。上下文固定 1M，纵轴 tokens/s/GPU，三列模型与总 GPU 数同时改变。对照 OOM 应读成运行边界而非有限加速比。</figcaption></figure>
+<p>LoRA 面板另列 GPT-OSS-20B 用 2 张 H200、Inkling Small 266B 用 4 张、Inkling 1T 用 8 张，注明为本次展示的最少设备数。LoRA 只训练低秩适配参数，与全参数更新的状态量不同。上下文、吞吐和目标质量没有统一到全参数面板，不能拿 1T 的 96 除 8 后宣称 12 倍训练效率，也不能把 8 卡写成该模型的普遍最低理论要求。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1677/1013" loading="lazy" src="figures/AutoInfra_lora.png" alt="原页 LoRA 容量面板。2、4、8 是展示过的配置下限，不是训练速度，且没有在同一面板公布与全参数一致的上下文与效果协议。" onclick="openLightbox(this.src, this.alt)"><figcaption>原页 LoRA 容量面板。2、4、8 是展示过的配置下限，不是训练速度，且没有在同一面板公布与全参数一致的上下文与效果协议。</figcaption></figure>
+<p>K3 表测训练与推理概率计算的一致性，网页说在不启用会减速的 batch-invariant kernels 的情况下逐模型优化。8B Dense 的 AutoInfra 为 2.3×10⁻¹⁵，VERL 为 6.4×10⁻⁴；30B MoE 分别为 7.0×10⁻⁴、1.5×10⁻³，Tinker 为 2×10⁻²。表注越小越好，没有报告的 Tinker dense 结果用横线表示，不能视作零。</p>
+<p>如果 RL 要比较采样策略与训练策略概率，数值布局差异可能污染重要性比率和 KL 估计，故一致性有实际意义。但网页没有定义完整 K3 计算公式、任务抽样和误差条，不能把这组数直接转为策略质量、稳定性或最终 reward 的倍数。它是服务数值行为证据，与 MoP 训练吞吐以及研究 agent 能力各属不同评价层。</p>
+<h2 id="10-成本面板需要复算的单位">10. 成本面板需要复算的单位</h2>
+<p>原页报价示例以单个 AWS 8×H200 节点对 GPT-OSS-120B 做 LoRA，每小时处理 276.63M 训练 tokens。它把自建服务估算和 Tinker 当时列出的同模型训练 token 价格放在相同 token 量下比较。每百万 tokens 为 0.199 美元与 2.33 美元，对应约 91.5%的单价差，原页明确排除存储与数据传输，见 Cost Effectiveness。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1677/953" loading="lazy" src="figures/AutoInfra_cost.png" alt="原页成本面板。左图按百万训练 token 定价，右图列同体量成本与 1T 外推。它是快照估算，未固定服务水平、排队和完成时间。" onclick="openLightbox(this.src, this.alt)"><figcaption>原页成本面板。左图按百万训练 token 定价，右图列同体量成本与 1T 外推。它是快照估算，未固定服务水平、排队和完成时间。</figcaption></figure>
+<p>左侧 0.199 乘 276.63 应约 55.05 美元，右侧却列 52.92。0.199 每百万外推到 1T 是 199,000 美元，右侧列 192,531。用 52.92 除 276.63 又约为 0.1913 每百万，与另外两处也不完全相同。页面没有给这些差异的计算细节，不能把它们当作同一条精确公式的三种等价表达。</p>
+<p>这些不一致不改变“该样例报告较低 token 成本”的方向，但限制精确预算复用。对实际研究计划，还应摊销训练服务维护、失败重算、空置 GPU、checkpoint 读写和特征处理成本。相同训练 token 量也不必然有相同训练质量或相同完成时刻。这里仅复述 2026 年 12 月的本地页面快照，不提供现价或采购建议。</p>
+<h2 id="11-调用方的能力成绩与工程优化要独立归属">11. 调用方的能力成绩与工程优化要独立归属</h2>
+<p>TrainForge 页面说研究侧从 LoRA 快速试验、短全参数训练到完整训练逐级筛选，只有有收益才晋级，评价集冻结且与训练数据分开。数学 Qwen3-4B、代码 Qwen3.5-35B-A3B、长程研究 GPT-OSS-20B 分别展示最高约 11、12、14 个百分点的平均基准增益。这些属于具体研究程序与训练方法的页面结果，未将贡献单独归因到 AutoInfra 资源管理。</p>
+<p>该页还明确说演示中的 idea-evolution lineage 具有示意性，两张拒绝画面和成功的 Qwen3-4B 参考结果是真实测量。这意味着看起来连续的动画并不等于完整的实测多代进化轨迹。讲解时可以用它理解候选如何晋级，不能从动画形状量出搜索效率或递归增速。</p>
+<p>Engineer 页面的 SFR-RL 结果又不同。其训练内存从 128.5GiB、第一次大更新 OOM，降到 78.6GiB 并连续 19 次更新稳定；serving 部分报告每生成 token 中位时间降低 60%—69%、长输出吞吐最高 3.14 倍，确认运行中输出 token 相同。网页明确两项工作负载分开、实现细节内部保留。它们不能写成 MoP 的第三组消融，也不能拿推理 tokens/s 替代训练 tokens/s/GPU。</p>
+<p>归属边界本身是可验证性的组成。AutoInfra 提供服务，MoP 提供一种训练栈设计，TrainForge 发现并训练方法，Engineer 优化代码和执行路径。几项成果可以互相使用，但“在同一组织页面出现”不构成相同模型、硬件、任务和对照的实验一致性。</p>
+<h2 id="12-rsi-反馈是否真正回到了改进者">12. RSI 反馈是否真正回到了改进者</h2>
+<p>原页图 6 给出 goal、sandbox、经验与已验证奖励、学习算法、AutoInfra、下一模型版本的路径。项目说明 TrainForge 和 Engineer 的驱动模型也通过 AutoInfra 训练，发现的数据、策略和学习方法可以进入下一版。它给出了持续研究回路所需的接口，也明确把算法、训练服务和 sandbox 的 Python、Conda 与包安装环境分开。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1680/902" loading="lazy" src="figures/AutoInfra_2.png" alt="原页图 6。经验进入算法，算法形成学习信号，训练服务保存与发布下一模型版本。虚线回路是架构连接，图中没有多代收益、误差条或单位研究成本曲线。" onclick="openLightbox(this.src, this.alt)"><figcaption>原页图 6。经验进入算法，算法形成学习信号，训练服务保存与发布下一模型版本。虚线回路是架构连接，图中没有多代收益、误差条或单位研究成本曲线。</figcaption></figure>
+<p>环境分离减少 agent 为了实验安装依赖时改坏训练或评估条件的机会，也允许 Engineer 在隔离副本里优化 AutoInfra。它不能单独保证奖励真实、测试独立或训练一定改善研究能力。模型得分提高、训练运行更快和改进者更会发现下一代方法，是三个需要分别评价的结果。</p>
+<p>要把该架构变成递归加速证据，需要冻结相同新任务与总预算，让旧版和新版研究 agent 分别提出、实现和筛选方法，比较有效发现数、失败成本和端到端时间，再让新发现进入下一轮。现有页面与 MoP 表格没有给出完整的多代对照。因此可确认的成果是共享执行能力和具体训练效率进步，改进速度是否自增强仍是开放的测量问题。</p>
+<h2 id="13-六个研究讨论与完整回答">13. 六个研究讨论与完整回答</h2>
+<details><summary>为何不能只做 FSDP 参数切分就获得百万上下文？</summary><p>FSDP 主要减少持久参数、梯度和 optimizer 状态。长序列的 attention、专家路由中间量与 N×V 词表 logits 仍可能形成瞬时峰值。MoP 用不同组件的分片和流水线共同处理这些峰值。论文第 5 页内存表与第 8 页 OOM 结果共同支持这种问题分解，单一切分轴不能覆盖全部状态。</p></details>
+<details><summary>1T、256K 的 8.2 倍是否包含更多 GPU？</summary><p>表 2 在同一 1T、12 个 8×H200 节点设置里比较 140 和 17 tokens/s/GPU，速度比由两列相除得到，未增加 GPU 分母。它不能直接换作训练同等模型质量的 8.2 倍总时间节省，因为该表主要记录系统吞吐，没有同等收敛质量和完整研究周期的实验。</p></details>
+<details><summary>1M 时对照 OOM，能否称训练速度无限提升？</summary><p>OOM 表示该配置没有完成有效测量，缺少可用速度分母。正确结论是同等报告硬件下 MoP 跑通了基线未跑通的工作点。若扩基线硬件或换布局，可能获得新的比较点，但需要额外实测。任何有限或无限倍数都不能由 100 与 OOM 直接计算。</p></details>
+<details><summary>共用 GPU 会不会破坏研究实验的独立性？</summary><p>共享硬件与统计独立性并不等价，模型参数、数据、随机性与版本可隔离，仍能进行受控比较。资源竞争却可能改变延迟、失败率和完成预算，因而需要记录调度与实际运行时间。原页展示持久请求和容量复用，没有给出所有共享负载下的性能隔离保证。</p></details>
+<details><summary>更小 K3 能否推出更好的 RL 最终成绩？</summary><p>训练和推理概率一致有助于避免重要性权重与 KL 估计中的实现噪声，但 RL 还受奖励、数据、优化超参数和采样策略影响。当前 K3 表未与同条件下的最终任务收益形成因果对照。因此它是一个有用的数值工程指标，不能独立推出能力增益。</p></details>
+<details><summary>基础设施优化与改进者自我改进应怎样一起评价？</summary><p>先用固定工作负载验证训练或推理效率，再在固定总资源预算下比较 agent 发现有效方法的能力。若新版 agent 又能提出更好服务设计，还需要第三层独立验证该设计。把三层证据分别保存，才能知道收益来自更快机器、更好研究策略，还是仅仅更多采样。</p></details>
+  </main>
+</div>
+
+<div id="lightbox" class="lightbox" onclick="closeLightbox()">
+  <img id="lightbox-img" src="" alt="">
+  <div id="lightbox-cap" class="lightbox-cap"></div>
+</div>
+<script>
+function openLightbox(src, alt) {
+  document.getElementById('lightbox-img').src = src;
+  document.getElementById('lightbox-cap').textContent = alt || '';
+  document.getElementById('lightbox').classList.add('open');
+}
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeLightbox();
+});
+</script>
+<script>
+const links=[...document.querySelectorAll('.toc-nav a')],parts=links.map(a=>document.getElementById(decodeURIComponent(a.hash.slice(1))));
+function mark(){let i=parts.reduce((n,x,j)=>x&&x.getBoundingClientRect().top<125?j:n,0);links.forEach((a,j)=>a.classList.toggle('seen',i===j))}
+addEventListener('scroll',mark,{passive:true});mark();
+let folded=[];addEventListener('beforeprint',()=>{folded=[...document.querySelectorAll('details:not([open])')];folded.forEach(d=>d.open=true)});addEventListener('afterprint',()=>folded.forEach(d=>d.open=false));
+</script><script id="languageSwitch">(function(){
+"use strict";
+const root=document.documentElement, app="note", inFrame=window!==window.top;
+const dictionary={"Salesforce AutoInfra｜怎样把并行研究请求变成可训练、可追溯的模型更新":"Salesforce AutoInfra · A Shared Training Service for Research Agents","Contents · 目录":"Contents","1. 先确定要缩短哪一段研究循环":"1. Deciding Which Part of the Research Loop to Shorten","2. 五步 API 怎样组织一次更新":"2. How the Five-Step API Organizes an Update","3. 轻量控制和大载荷为什么分开":"3. Why Lightweight Control Is Separated from Large Payloads","4. MoP 先解决持久状态，再解决瞬时峰值":"4. How MoP Handles Persistent State before Transient Peaks","5. 同一批 rank 怎样容纳不同组件并行":"5. How One Set of Ranks Accommodates Different Parallelism per Component","6. 专家、词表和 optimizer 的三个峰值怎样被移走":"6. How the Three Peaks from Experts, Vocabulary and Optimizer Are Removed","7. 表 2 的每一个吞吐比较如何成立":"7. How Each Throughput Comparison in Table 2 Holds","8. 表 3 为什么决定了对照的可信范围":"8. Why Table 3 Determines the Credible Scope of the Baseline","9. 项目页图 7、LoRA 和 K3 分别测了什么":"9. What Project-Page Figure 7, LoRA and K3 Each Measure","10. 成本面板需要复算的单位":"10. Units in the Cost Panel That Need Recalculation","11. 调用方的能力成绩与工程优化要独立归属":"11. Attributing Caller Capability Gains and Engineering Optimizations Separately","12. RSI 反馈是否真正回到了改进者":"12. Whether RSI Feedback Actually Returns to the Improver","13. 六个研究讨论与完整回答":"13. Six Research Questions with Full Answers","RSI / 详细精读 10 · Infra · 训练服务与推理优化":"RSI / Detailed Reading Notes 10 · Infra · Training Services and Inference Optimization","点击任意原图可放大查看（Esc 关闭）":"Click any original figure to enlarge it (press Esc to close)","全参数训练 tokens/s/GPU":"Full-parameter training tokens/s/GPU","120B · 16 张 H200 · 1M 上下文":"120B · 16 H200 GPUs · 1M context","每小时处理的训练 tokens":"Training tokens processed per hour","GPT-OSS-120B · LoRA · 8 张 H200":"GPT-OSS-120B · LoRA · 8 H200 GPUs","一句话总结":"One-Sentence Summary","AutoInfra 将研究决策与共享 GPU 执行分开，用持久请求、弹性 worker 和模型版本接口承接实验，再以分组件并行的 MoP 训练栈支撑超大 MoE 长上下文训练。服务架构、训练吞吐、研究能力增益来自不同层次的证据，需要分别验证。":"AutoInfra separates research decisions from shared GPU execution. It handles experiments through persistent requests, elastic workers and a model-version interface, then supports long-context training of very large MoE models with MoP, a training stack that parallelizes each component separately. The service architecture, training throughput and research capability gains rest on evidence from different layers and must be verified separately.","杨若峰 · RSI Seminar 详细精读。核心来源是 Salesforce AI Research 的":"Ruofeng Yang · RSI Seminar Detailed Reading Notes. The core source is Salesforce AI Research's","AutoInfra 项目页":"AutoInfra project page","，本地网页快照读取于 2026 年 12 月 20 日。技术论文为 Xuan-Phi Nguyen、Shrey Pandit、Yiran Zhao 等人的":", with the local web snapshot read on December 20, 2026. The technical paper is by Xuan-Phi Nguyen, Shrey Pandit, Yiran Zhao and colleagues,","，2026 年 7 月 2 日，9 页，标注为初步工作中的 System Card。本文还交叉阅读 SFR 总览、TrainForge 与 AutoR&D-Engineer 页面，后文明确各项结果的来源。":", dated July 2, 2026, 9 pages, and labeled as a System Card for preliminary work. These notes also cross-read the SFR overview, TrainForge and AutoR&D-Engineer pages, and later sections state the source of each result.","一个训练研究 agent 会提出新数据、新损失或新课程，然后采样轨迹、评分、更新模型、检查验证集，再决定下一步。每个环节需要不同资源。工具调用和长轨迹采样可能主要占推理容量，反向传播占训练容量，模型存取又占存储和网络。如果每个研究者始终独占一组 GPU，等工具或评分时设备也被占着。另一位研究者即便有待执行更新，也未必能利用闲置容量。":"A training research agent proposes new data, a new loss or a new curriculum, then samples trajectories, scores them, updates the model, checks the validation set and decides the next step. Each stage needs different resources. Tool calls and long trajectory sampling may mainly occupy inference capacity, backpropagation occupies training capacity, and model storage and retrieval consume storage and network bandwidth. If every researcher holds a dedicated set of GPUs at all times, the devices stay occupied while waiting on tools or scoring. Another researcher with pending updates may be unable to use that idle capacity.","AutoInfra 页面把这个问题称为共享训练基础设施。原先 SFR-RL 是集成式强化学习框架，TrainForge 并发开展更多实验后，团队将资源管理从研究循环拆出，提供受 Tinker 启发的训练 API。TrainForge 决定尝试什么，AutoInfra 处理请求到结果的执行。研究方仍须定义数据、奖励、算法和预算，服务方负责模型访问、GPU 放置、状态更新与结果保存，见原页 Why AutoInfra。":"The AutoInfra page calls this problem shared training infrastructure. SFR-RL was originally an integrated reinforcement learning framework. As TrainForge ran more experiments concurrently, the team split resource management out of the research loop and provided a training API inspired by Tinker. TrainForge decides what to try, and AutoInfra handles execution from request to result. The research side still defines data, rewards, algorithms and budgets, while the service side handles model access, GPU placement, state updates and result storage (see Why AutoInfra on the original page).","这一区分直接影响评价。更快执行一次反向传播，不必然让研究者更快找到有效方法。若主要时间花在工具等待、错误假设或评分，训练吞吐提升只能改善其中一段。反过来，一个暂时没有提高训练速度、却减少重复恢复或排队的服务，也可能显著缩短实验周期。本文的架构分析关注这种接口，MoP 论文则量化特定训练计算的内存与吞吐。":"This division directly affects evaluation. Running a backward pass faster does not necessarily help researchers find effective methods faster. If most time goes to tool waits, wrong hypotheses or scoring, higher training throughput improves only one segment. Conversely, a service that does not yet raise training speed may still shorten the experiment cycle substantially by reducing repeated recovery or queuing. The architectural analysis here focuses on this interface, whereas the MoP paper quantifies memory and throughput for specific training computations.","原页演示依次展示 create client、generate、compute loss、optimizer step 和 save model。它是一张界面动画，用来讲请求和产物流转，没有提供这五步各自的生产延迟测量。图中的 worker 数、队列位置与用户状态也属于调度示意，不能当作一场并发压测的结果。":"The original page demo shows create client, generate, compute loss, optimizer step and save model in sequence. It is an interface animation that illustrates how requests and artifacts flow, and it provides no production latency measurements for each of the five steps. The worker counts, queue positions and user states in the figure are also scheduling illustrations and cannot be treated as results of a concurrent stress test.","原页训练 API 五步演示，客户端建立阶段。研究脚本提供提示、样本与更新请求，AutoInfra 为所选模型和工作负载分配容量。此图解释接口，不提供吞吐测量。":"Five-step training API demo from the original page, client setup stage. The research script supplies prompts, samples and update requests, and AutoInfra allocates capacity for the selected model and workload. This figure explains the interface and provides no throughput measurement.","从一次工具使用 RL 实验理解，每次 generate 要绑定采样的模型版本，返回回答或行动轨迹。研究侧根据环境结果构造奖励和训练样本，决定哪些 token 或回合参与 loss，再请求 forward/backward。optimizer step 更新参数，save model 形成可检索 checkpoint。页面给出流程能力，未在演示中展开具体 GRPO 损失、mask 结构或重要性权重公式。":"Viewed through a tool-use RL experiment, each generate call must be bound to the model version used for sampling and returns an answer or action trajectory. The research side builds rewards and training samples from environment outcomes, decides which tokens or turns enter the loss, and then requests forward/backward. The optimizer step updates the parameters, and save model produces a retrievable checkpoint. The page presents the workflow capability, but the demo does not spell out the specific GRPO loss, mask structure or importance-weight formula.","接口阶段":"Interface stage","研究端负责的决定":"Decisions owned by the research side","服务端承接的工作":"Work handled by the service side","必须保留的版本关系":"Version relationships that must be preserved","模型、训练或采样模式":"Model, training or sampling mode","分配对应模型容量":"Allocating capacity for the corresponding model","客户端指向的模型与配置":"Model and configuration the client points to","任务、采样参数与次数":"Task, sampling parameters and number of samples","推理执行与返回结果":"Inference execution and returned results","轨迹由哪版参数产生":"Which parameter version produced the trajectory","样本、奖励及学习信号":"Samples, rewards and learning signals","模型前反向与梯度计算":"Model forward/backward passes and gradient computation","使用的数据和 loss 定义":"Data and loss definition used","更新时机和优化设置":"Update timing and optimization settings","实际应用参数更新":"Actually applying parameter updates","更新前后状态的对应关系":"Correspondence between pre-update and post-update states","选择保留与比较的版本":"Choosing versions to keep and compare","保存和检索 checkpoint":"Saving and retrieving checkpoints","后续采样、评价的模型身份":"Model identity for subsequent sampling and evaluation","这些关系能支撑分叉实验。两个研究方案从相同 checkpoint 开始，用不同数据或损失训练，再冻结评价。若没有可追溯版本，很容易把旧采样、新参数和不同课程混在一起。原页说明了保存与检索的能力，并未给出完整的一致性协议或所有并发写者的语义，因此不能仅凭 API 顺序断言服务已经实现任意算法的严格事务隔离。":"These relationships support branching experiments. Two research plans start from the same checkpoint, train with different data or losses, and are then frozen for evaluation. Without traceable versions, old samples, new parameters and different curricula are easily mixed together. The original page describes the save and retrieve capabilities but does not provide a complete consistency protocol or the semantics for all concurrent writers, so the API order alone does not establish that the service implements strict transactional isolation for arbitrary algorithms.","Gateway 记录请求，Orchestrator 分配、创建、复用或回收 GPU worker，大批序列与训练载荷、进度和结果交给持久数据库。请求入口因此不必一直绑定 GPU 任务的全部生命周期。网页称这种设计让网关中断后仍能保留工作并恢复，见 Scaling and Parallelism 的 Persistent requests 说明。":"The Gateway records requests, the Orchestrator allocates, creates, reuses or reclaims GPU workers, and large batches of sequences and training payloads, progress and results are handed to a persistent database. The request entry point therefore need not stay bound to the entire lifecycle of a GPU task. The page states that this design preserves work and allows recovery after a gateway interruption (see the Persistent requests note under Scaling and Parallelism).","原页请求调度示意。Gateway 接轻命令，Orchestrator 管理容量，数据库承接大载荷、进度和结果，worker 执行计算。4GPU 和 active/waiting 标签均为动画例子。":"Request scheduling illustration from the original page. The Gateway receives lightweight commands, the Orchestrator manages capacity, the database holds large payloads, progress and results, and workers execute computation. The 4GPU and active/waiting labels are animation examples.","所谓“数十万并发 forward_backward 和 generate 请求”是服务承接调用规模的能力主张，不能换成同时更新数十万个模型。请求可能等待，也可能由一个多卡 worker 处理。原页还说兼容配置可共享或在数秒内重分配 worker，这个条件很关键。权重、并行布局和运行状态不兼容时，迁移容量可能涉及加载、初始化和缓存成本，网页没有报告所有配置下的统一时间分布。":"The claim of \"hundreds of thousands of concurrent forward_backward and generate requests\" concerns the scale of calls the service can accept and cannot be restated as updating hundreds of thousands of models at once. Requests may wait, or a single multi-GPU worker may process them. The original page also says compatible configurations can share workers or reassign them within seconds, and this condition matters. When weights, parallel layouts or runtime states are incompatible, moving capacity may involve loading, initialization and caching costs, and the page reports no common time distribution across all configurations.","研究服务的好坏因而需要多层指标。入口吞吐回答网关能否及时接单，排队延迟回答资源何时可用，实际 tokens/s 回答计算速度，模型版本可追踪性回答结果能否复查。页面架构支持这些量可以被记录，没有展示完整混合负载压测或请求延迟分位数。把图中队列动画当成调度算法优越性的实证，会跳过最需要测量的一层。":"The quality of a research service therefore requires metrics at several layers. Ingress throughput shows whether the gateway accepts work promptly, queuing latency shows when resources become available, actual tokens/s shows computation speed, and model-version traceability shows whether results can be rechecked. The page architecture allows these quantities to be recorded, yet it shows no complete mixed-workload stress test or request-latency percentiles. Treating the queue animation as empirical evidence of a superior scheduling algorithm skips the layer that most needs measurement.","训练一万亿参数的模型，问题不只在权重。MoP 论文第 3 页式 1 采用 bf16 工作参数、bf16 梯度、fp32 master 参数和 AdamW 两个动量的内存模型，合计约":"For training a trillion-parameter model, the problem goes beyond the weights. Equation 1 on page 3 of the MoP paper uses a memory model with bf16 working parameters, bf16 gradients, fp32 master parameters and the two AdamW moments, totaling approximately","。Θ为可训练参数数。Θ等于一万亿时，未经切分的这些状态约为 16TB，属于量级计算，不包含激活和通信 buffer。":". Θ is the number of trainable parameters. When Θ equals one trillion, these unsharded states amount to about 16TB. This is an order-of-magnitude estimate that excludes activations and communication buffers.","ZeRO-3/FSDP 将持久状态分到 W 个设备，理想持久部分变成约 16Θ/W。即便以 96 卡分摊一万亿参数，也约为每卡 167GB 十进制字节，尚未算激活，说明把 optimizer 状态放到主机内存仍可能必要。这个算术仅解释压力，没有把它当作论文对每卡实际峰值的测量。":"ZeRO-3/FSDP shards persistent state across W devices, so the ideal persistent portion becomes about 16Θ/W. Even with one trillion parameters spread over 96 GPUs, this is about 167GB per GPU in decimal bytes before activations, which shows that offloading optimizer state to host memory may still be necessary. This arithmetic only explains the pressure and is not presented as the paper's measurement of actual per-GPU peaks.","长上下文增加的是另一类瞬时状态。第 5 页式 4 把 attention 激活写成 O(NH)，MoE 峰值包括 O(NkH+NᵣI)，词表投影为 O(NV)。N 是本设备 token 数，H 为 hidden width，k 为每 token 激活专家数，Nᵣ是该 rank 收到的 token-expert 分派量，I 为专家中间维度。参数切片能缓解权重，却不会自动缩小每份 token 的激活，也不会自动消除最热专家的路由 buffer。":"Long context adds a different kind of transient state. Equation 4 on page 5 writes attention activations as O(NH), the MoE peak includes O(NkH+NᵣI), and the vocabulary projection is O(NV). N is the number of tokens on the device, H is the hidden width, k is the number of activated experts per token, Nᵣ is the volume of token-expert assignments received by the rank, and I is the expert intermediate dimension. Parameter sharding relieves weight memory, yet it does not automatically shrink per-token activations or eliminate the routing buffers of the hottest experts.","因此 MoP 按组件选择并行和搬运策略。它的目标是在 GPU 显存、CPU 内存和互连之间寻找可运行点，并以保持计算语义的方式重新放置工作。原文“lossless”指不通过近似、稀疏化或改变目标来换内存，仍应区分数学计算等价与浮点实现下逐 bit 一致。论文对词表投影说到 numerical precision，未提供全系统每一步逐 bit 相同的证明。":"MoP therefore chooses parallelism and data-movement strategies per component. Its goal is to find a feasible operating point across GPU memory, CPU memory and interconnect, and to relocate work in ways that preserve computational semantics. In the original text, \"lossless\" means memory is not bought through approximation, sparsification or a changed objective. Mathematical equivalence should still be distinguished from bit-for-bit identity under floating-point implementation. The paper mentions numerical precision for the vocabulary projection and offers no proof that every step of the full system is bit-identical.","经典三维并行常把 data、tensor 与 pipeline 视作独立轴，设备预算类似 W=d×t×p。一条全局布局需要同时照顾 attention、专家、输出投影和 optimizer，容易让某一组件的瓶颈决定所有组件的安排。MoP 改用同一批 W ranks 上的重叠子组，为不同组件分别选择子组大小，见论文§3.2 与图 1。":"Classic 3D parallelism often treats data, tensor and pipeline as independent axes, with a device budget like W=d×t×p. A single global layout must accommodate attention, experts, the output projection and the optimizer at once, which easily lets one component's bottleneck dictate the arrangement of all components. MoP instead uses overlapping subgroups on the same W ranks and picks a subgroup size for each component (see §3.2 and Figure 1 of the paper).","MoP 原图 1，PDF 第 4 页。底部各 GPU 持有不同 token 片段，attention、专家与词表投影使用不同通信关系；它们共享设备集合，不把所有并行度简单相乘。":"MoP original Figure 1, PDF page 4. GPUs at the bottom hold different token segments, and attention, experts and the vocabulary projection use different communication patterns. They share one device set, and the parallelism degrees are not simply multiplied together.","dense 路径用参数切分，执行某层前 all-gather 所需权重，反向时 reduce-scatter 梯度。专家占目标 MoE 总参数的约 98%—99%，dense 只占少部分，因此作者认为它的 gather 绝对开销可控制。这个比例依赖所研究稀疏模型，不能搬到普通 dense transformer 上。":"The dense path uses parameter sharding, all-gathering the needed weights before executing a layer and reduce-scattering gradients in the backward pass. Experts account for about 98%—99% of the target MoE's total parameters, and the dense part is only a small share, so the authors consider the absolute gather overhead manageable. This ratio depends on the sparse models studied and does not carry over to ordinary dense transformers.","attention 采用 Ulysses 式序列并行。长度 S 被 D 个 rank 分担，每 rank 在块外持有 S/D 个 token、完整 hidden width。块内 all-to-all 改成持有完整序列但仅 H/D 的 head 宽度，算完再交换回来。两种布局的本地激活都约 O(SH/D)，使 softmax 仍看到完整序列。FlashAttention 避免显式 S²矩阵，序列分片继续减少 Q/K/V 等线性随 S 增长的激活，两者解决的内存部分不同。":"Attention uses Ulysses-style sequence parallelism. A sequence of length S is split across D ranks, so outside the block each rank holds S/D tokens at full hidden width. Inside the block, an all-to-all switches to holding the full sequence with only H/D of the head width, and the layout is swapped back after computation. Local activations in both layouts are about O(SH/D), so softmax still sees the full sequence. FlashAttention avoids materializing the S² matrix, while sequence sharding further reduces activations such as Q/K/V that grow linearly with S. The two address different parts of memory.","专家权重则组合 expert parallel 与专家内部切分，让每 rank 持久专家参数约Θexp/W，同时调整路由量与权重 gather 的取舍。序列组 D 与专家组大小可以分开调，减少一种组件的激活不必强迫其他组件采用同样的分片度。论文给出设计原则和内存模型，没有逐项列出每个最终模型采用的全部 MoP 子组参数。":"Expert weights combine expert parallelism with intra-expert sharding, so each rank holds about Θexp/W persistent expert parameters, and the trade-off between routing volume and weight gathering is tuned at the same time. The sequence group D and the expert group size can be tuned separately, so reducing one component's activations does not force other components to use the same sharding degree. The paper gives design principles and a memory model but does not list every MoP subgroup parameter used for each final model.","LLEP 针对专家负载不均。某个热门专家所在 rank 收到大量 token 时，把部分 token 连同对应专家参数迁到较空闲 rank，仍计算原先分派的专家。变的是执行位置，token-to-expert 语义不变。MoP 在此基础上重叠路由通信与专家计算，减少输入、dispatch buffer 和中间激活同时存活的比例，见§3.3。":"LLEP targets expert load imbalance. When the rank hosting a popular expert receives many tokens, some of those tokens are moved, together with the corresponding expert parameters, to a less loaded rank, which still computes the originally assigned expert. Only the execution location changes, and the token-to-expert semantics remain the same. MoP builds on this by overlapping routing communication with expert computation, reducing how much input, dispatch buffers and intermediate activations are alive at once (see §3.3).","这一节援引早先 LLEP 工作最高 5 倍专家层速度与 4 倍峰值内存改善，不能将其当成本论文整体训练的额外乘数。MoP 自己的整体收益由表 2 给出，本文没有提供“5 倍再乘 8.2 倍”的实验。分层结果能解释机制，不同论文、层级与工作负载的比值不能连乘。":"This section cites earlier LLEP work reporting up to 5x expert-layer speedup and 4x peak-memory improvement, which cannot be treated as an extra multiplier on this paper's overall training. MoP's own overall gains are given in Table 2, and these notes provide no experiment of \"5x multiplied by 8.2x\". Layer-level results can explain mechanisms, but ratios from different papers, levels and workloads cannot be chained by multiplication.","词表投影把本地 N×H 激活乘 H×V 矩阵，若物化 N×V logits，长上下文与大词表会形成巨大 buffer。MoP 分块合并部分贡献，计算精确的每 token loss 和梯度，把峰值限制到约 O(NV/P)，P 为投影子组大小，见§3.4。对于负对数似然，需要目标 logit 与全词表 log-sum-exp，不能简单丢弃未在本 rank 的词类。原文式 5 写成目标 logit 减 log-sum-exp，是对数似然形式，若称为需最小化的交叉熵应加负号。":"The vocabulary projection multiplies the local N×H activations by an H×V matrix, and materializing N×V logits creates a huge buffer with long contexts and large vocabularies. MoP merges partial contributions in chunks, computes exact per-token loss and gradients, and limits the peak to about O(NV/P), where P is the projection subgroup size (see §3.4). For negative log-likelihood, the target logit and the log-sum-exp over the full vocabulary are both required, so vocabulary entries not on the local rank cannot simply be dropped. Equation 5 in the original writes the target logit minus log-sum-exp, which is the log-likelihood form. Calling it a cross-entropy to be minimized requires a negative sign.","optimizer 状态中的 master、m、v 主要放在 host，通过计算与通信重叠，使更新尽量不落在关键路径。§3.5 声称成本可被已有 backward 等工作覆盖，同时保持小的 device 工作集。它没有公开足以完全重建调度的 chunk 大小、同步点和全部算子流水线代码。应把“关键路径开销被隐藏”理解成依赖带宽和重叠条件的系统机制，不能当作 optimizer 从此无时间或能耗成本。":"The master, m and v components of the optimizer state reside mainly on the host, and overlapping computation with communication keeps updates off the critical path as much as possible. §3.5 claims the cost can be covered by existing work such as backward while keeping a small device working set. It does not disclose the chunk sizes, synchronization points and full operator pipeline code needed to reconstruct the schedule completely. \"Hidden critical-path overhead\" should be understood as a system mechanism that depends on bandwidth and overlap conditions, and it does not mean the optimizer now has no time or energy cost.","MoP 表 2 测的是每 GPU 每秒训练 tokens。模型分别用 2、8、12 个 8×H200 节点，也就是 16、64、96 张卡，比较同一模型、同一节点数和相同上下文时的 MoP 与 FSDP-best。表内 FSDP-best 来自 TorchTitan/FSDP2、允许 TP/CP/EP 和 CPU offload 的调优组合，不是未经调参的普通 FSDP，见§4。":"MoP Table 2 measures training tokens per GPU per second. The models use 2, 8 and 12 nodes of 8×H200, that is, 16, 64 and 96 GPUs, and the table compares MoP with FSDP-best for the same model, the same number of nodes and the same context. FSDP-best in the table is a tuned combination from TorchTitan/FSDP2 that allows TP/CP/EP and CPU offload. It is not untuned plain FSDP (see §4).","MoP 原表 2、3，PDF 第 8 页。表 2 同时列可运行点和 OOM，表 3 公开对应调优基线。1T、256K 为 140 比 17，1M 为 100 比 OOM，两类结果含义不同。":"MoP original Tables 2 and 3, PDF page 8. Table 2 lists both feasible points and OOMs, and Table 3 discloses the corresponding tuned baselines. For 1T, 256K gives 140 versus 17 and 1M gives 100 versus OOM, and the two kinds of result mean different things.","模型与 GPU":"Model and GPUs","上下文":"Context","可支持的结论":"Supported conclusion","120B，16 卡":"120B, 16 GPUs","约 4.7 倍实测吞吐":"About 4.7x measured throughput","本配置可运行性扩大":"Feasibility extended for this configuration","600B，64 卡":"600B, 64 GPUs","约 6.1 倍实测吞吐":"About 6.1x measured throughput","1T，96 卡":"1T, 96 GPUs","约 6.6 倍实测吞吐":"About 6.6x measured throughput","约 8.2 倍实测吞吐":"About 8.2x measured throughput","无有限速度分母，不能报加速倍数":"No finite speed denominator, so no speedup factor can be reported","1T 的 256K 行是理解结果最直接的一点。140 除 17 约为 8.24，对应原表 8.2 倍。到 1M 时 FSDP 没有速度读数，OOM 不是零吞吐观测，不能写“无限加速”。它说明在相同硬件预算和作者选择的基线实现下，MoP 完成了对照没有跑通的配置。若给基线增加硬件或换其他算法，结论是否保持需要新实验。":"The 1T row at 256K is the most direct point for understanding the results. 140 divided by 17 is about 8.24, matching the 8.2x in the original table. At 1M, FSDP has no speed reading. OOM is not an observation of zero throughput, so \"infinite speedup\" cannot be claimed. It shows that under the same hardware budget and the authors' chosen baseline implementation, MoP completed a configuration the baseline could not run. Whether the conclusion holds if the baseline gets more hardware or a different algorithm requires new experiments.","跨模型的 393、213、100 不能当作同一个模型加卡的扩展曲线，因为参数量和节点数同时改变。1T 在 128K、256K、512K、1M 的 MoP 吞吐为 166、140、108、100，仍随上下文增大下降。正文“吞吐近乎平坦”更适合 600B 后半段的 225、213、213，不能推广到每个规模都完全不受长度影响。":"The cross-model figures 393, 213 and 100 cannot be read as a scaling curve for one model with more GPUs, because parameter count and node count change together. For 1T, MoP throughput at 128K, 256K, 512K and 1M is 166, 140, 108 and 100, which still declines as context grows. The paper's statement that \"throughput is nearly flat\" fits the later 600B values of 225, 213 and 213 better and cannot be generalized to every scale being entirely insensitive to length.","原文摘要说基线在 64—128K 之后 OOM，表 2 的 1T 却能到 256K。应以逐行表格界定可运行边界，不能抹掉这个例外。120B 在 256K 起 OOM，600B 在 128K 起 OOM，1T 在 512K 起 OOM，各有不同阈值。":"The abstract says the baseline goes OOM beyond 64—128K, yet Table 2 shows 1T reaching 256K. The feasibility boundary should be defined row by row from the table, and this exception should not be erased. 120B goes OOM from 256K, 600B from 128K and 1T from 512K, each with a different threshold.","表 3 对 120B 列出 FSDP=1、EP=16、CP=16、TP 为空、无 CPU offload；600B 为 16、8、2、2 并启用 offload；1T 为 3、96、4、8 并启用 offload。这张表的作用是说明对照已尝试多个并行轴和卸载，而非拿一个显存利用很差的朴素实现作陪衬。正文称对每模型扫这些轴，再选能装下且吞吐最高者。":"For 120B, Table 3 lists FSDP=1, EP=16, CP=16, empty TP and no CPU offload. For 600B the values are 16, 8, 2, 2 with offload enabled, and for 1T they are 3, 96, 4, 8 with offload enabled. The table shows that the baseline already tried multiple parallel axes and offloading, and was not a naive implementation with poor memory use serving as a foil. The paper states that it swept these axes for each model and chose the highest-throughput setting that fit.","但表 3 也不是一份完整运行配置。各列涉及共享设备上的分组，不能把所有数值机械相乘来推断物理卡数，特别是 120B 的 EP 与 CP 都为 16，而实际只有 16 卡。文中没有在该表详解所有 group 映射、搜索范围与逐点调参历史，复现仍需配置文件和代码。它支持“比文中已调优基线更快”，不证明已经超过所有可能的并行布局。":"Yet Table 3 is not a complete run configuration either. The columns involve groupings on shared devices, so the values cannot be mechanically multiplied to infer the physical GPU count. In particular, EP and CP are both 16 for 120B while there are only 16 GPUs. The paper does not detail in this table all group mappings, search ranges or per-point tuning history, so reproduction still requires configuration files and code. It supports \"faster than the tuned baseline in the paper\" and does not prove superiority over every possible parallel layout.","论文也没有报告多个重复运行的误差条、长期训练曲线和下游任务质量比较。吞吐收益不能直接变成训练同等质量少用几倍时间的结论，除非进一步确认训练语义、收敛和有效 token 预算。MoP 的 lossless 设计为此提供强动机，仍应把算法语义与实际大规模收敛证据分开。":"The paper also reports no error bars from repeated runs, long-term training curves or downstream task quality comparisons. Throughput gains cannot be directly converted into a claim of needing several times less time to reach equal quality unless training semantics, convergence and effective token budget are further confirmed. MoP's lossless design gives a strong motivation for this, but algorithmic semantics should still be kept separate from evidence of actual large-scale convergence.","§4 限制写得很明确。参数切分和 all-to-all 让系统依赖高速互连，一旦带宽变差或设备增多导致通信无法被计算遮住，优势会下降。在其他区域，pipeline parallel 或更独立的数据并行维度可能以更多内存换回吞吐。MoP 更接近显存是主约束时的设计端点，不能因为当前表格好就主张所有集群都应使用它。":"The limitations in §4 are stated clearly. Parameter sharding and all-to-all make the system depend on high-speed interconnect, and once bandwidth degrades or more devices leave communication unhidden by computation, the advantage shrinks. In other regimes, pipeline parallelism or a more independent data-parallel dimension may trade more memory for throughput. MoP is closer to a design endpoint for when GPU memory is the main constraint, and good current tables do not justify claiming every cluster should use it.","证据项":"Evidence item","模型与硬件":"Model and hardware","数据或长度":"Data or length","对照与重复口径":"Baseline and repetition basis","MoP 吞吐":"MoP throughput","120B/600B/1T，16/64/96 张 H200":"120B/600B/1T, 16/64/96 H200 GPUs","从零训练，64K 到 1M 上下文":"Training from scratch, 64K to 1M context","调优 FSDP2/TorchTitan，未报告多次重跑误差条":"Tuned FSDP2/TorchTitan, no error bars from repeated runs reported","服务全参数面板":"Service full-parameter panel","沿用三个规模及设备数":"Same three scales and device counts","只选 1M 工作点":"Only the 1M operating point","数值与 MoP 表 2 一致，非独立网关压测":"Values match MoP Table 2, not an independent gateway stress test","服务 LoRA 容量":"Service LoRA capacity","20B/266B/1T，2/4/8 张 H200":"20B/266B/1T, 2/4/8 H200 GPUs","页面未给统一上下文":"No common context given on the page","展示最小使用配置，缺少同质量速度对照":"Shows minimum usage configurations, lacks a speed comparison at equal quality","成本样例":"Cost example","GPT-OSS-120B，8 张 H200 节点":"GPT-OSS-120B, 8-H200 node","276.63M 训练 tokens/小时":"276.63M training tokens/hour","快照报价，排除存储与传输":"Snapshot pricing, excludes storage and transfer","训练推理一致性":"Training-inference consistency","页面未详述采样数据分布":"Sampled data distribution not detailed on the page","报告 K3 点值，未给误差统计":"Reports K3 point values, no error statistics","表 2 也没有单独关闭专家重叠、词表分块或 optimizer 流水线的逐项消融。因此可以从内存公式理解设计动机，从整体对照确认组合效果，却无法把 8.2 倍精确分摊成三项独立贡献。进一步验证可以固定模型、数据形状和硬件，只改变单个组件，并记录峰值、通信等待和 step 时间，避免将多个缓解同一峰值的收益重复相加。":"Table 2 also lacks per-component ablations that separately disable expert overlap, vocabulary chunking or the optimizer pipeline. The memory formulas thus explain the design motivation and the overall comparison confirms the combined effect, yet the 8.2x cannot be precisely apportioned into three independent contributions. Further validation could fix the model, data shapes and hardware, change only a single component, and record peak memory, communication waits and step time, so that gains from several mitigations of the same peak are not double-counted.","AutoInfra 项目页的全参数面板只展示 MoP 表 2 的一百万 token 切片。120B 的 393 对应 16 卡，600B 的 213 对应 64 卡，1T 的 100 对应 96 卡，这些数值与论文表 2 一致。网页能把论文的容量点带入服务介绍，不能据此推出整个服务网关、数据库和调度器已经一起经历同样的端到端负载测试。":"The full-parameter panel on the AutoInfra project page shows only the one-million-token slice of MoP Table 2. The 393 for 120B corresponds to 16 GPUs, the 213 for 600B to 64 GPUs and the 100 for 1T to 96 GPUs, and these values match Table 2 of the paper. The page can bring the paper's capacity points into the service introduction, but this does not imply that the full service gateway, database and scheduler have together undergone the same end-to-end load test.","原页图 7 全参数面板。上下文固定 1M，纵轴 tokens/s/GPU，三列模型与总 GPU 数同时改变。对照 OOM 应读成运行边界而非有限加速比。":"Full-parameter panel, Figure 7 of the original page. Context is fixed at 1M, the vertical axis is tokens/s/GPU, and the model and total GPU count change together across the three columns. The baseline OOM should be read as a feasibility boundary and not as a finite speedup ratio.","LoRA 面板另列 GPT-OSS-20B 用 2 张 H200、Inkling Small 266B 用 4 张、Inkling 1T 用 8 张，注明为本次展示的最少设备数。LoRA 只训练低秩适配参数，与全参数更新的状态量不同。上下文、吞吐和目标质量没有统一到全参数面板，不能拿 1T 的 96 除 8 后宣称 12 倍训练效率，也不能把 8 卡写成该模型的普遍最低理论要求。":"The LoRA panel separately lists GPT-OSS-20B on 2 H200 GPUs, Inkling Small 266B on 4 and Inkling 1T on 8, noted as the minimum device counts for this demonstration. LoRA trains only low-rank adapter parameters, so its state volume differs from full-parameter updates. Context, throughput and target quality are not aligned with the full-parameter panel, so one cannot divide the 96 GPUs for 1T by 8 and claim 12x training efficiency, nor describe 8 GPUs as the general theoretical minimum for that model.","原页 LoRA 容量面板。2、4、8 是展示过的配置下限，不是训练速度，且没有在同一面板公布与全参数一致的上下文与效果协议。":"LoRA capacity panel from the original page. The values 2, 4 and 8 are lower bounds for the demonstrated configurations, not training speeds, and the panel publishes no context and quality protocol consistent with the full-parameter panel.","K3 表测训练与推理概率计算的一致性，网页说在不启用会减速的 batch-invariant kernels 的情况下逐模型优化。8B Dense 的 AutoInfra 为 2.3×10⁻¹⁵，VERL 为 6.4×10⁻⁴；30B MoE 分别为 7.0×10⁻⁴、1.5×10⁻³，Tinker 为 2×10⁻²。表注越小越好，没有报告的 Tinker dense 结果用横线表示，不能视作零。":"The K3 table measures consistency between training-side and inference-side probability computation. The page says each model was optimized without enabling batch-invariant kernels, which would slow things down. For 8B Dense, AutoInfra scores 2.3×10⁻¹⁵ and VERL 6.4×10⁻⁴. For 30B MoE the values are 7.0×10⁻⁴ and 1.5×10⁻³ respectively, and Tinker scores 2×10⁻². The table note says lower is better, and the unreported Tinker dense result appears as a dash, which cannot be read as zero.","如果 RL 要比较采样策略与训练策略概率，数值布局差异可能污染重要性比率和 KL 估计，故一致性有实际意义。但网页没有定义完整 K3 计算公式、任务抽样和误差条，不能把这组数直接转为策略质量、稳定性或最终 reward 的倍数。它是服务数值行为证据，与 MoP 训练吞吐以及研究 agent 能力各属不同评价层。":"If RL compares probabilities from the sampling policy and the training policy, differences in numerical layout can contaminate importance ratios and KL estimates, so consistency matters in practice. The page, however, does not define the full K3 formula, task sampling or error bars, so these numbers cannot be converted directly into multiples of policy quality, stability or final reward. They are evidence about the service's numerical behavior and belong to a different evaluation layer from MoP training throughput and research-agent capability.","原页报价示例以单个 AWS 8×H200 节点对 GPT-OSS-120B 做 LoRA，每小时处理 276.63M 训练 tokens。它把自建服务估算和 Tinker 当时列出的同模型训练 token 价格放在相同 token 量下比较。每百万 tokens 为 0.199 美元与 2.33 美元，对应约 91.5%的单价差，原页明确排除存储与数据传输，见 Cost Effectiveness。":"The pricing example on the original page uses a single AWS 8×H200 node to run LoRA on GPT-OSS-120B, processing 276.63M training tokens per hour. It compares the self-hosted service estimate with Tinker's then-listed training token price for the same model at the same token volume. The figures are 0.199 dollars and 2.33 dollars per million tokens, a unit price difference of about 91.5%, and the page explicitly excludes storage and data transfer (see Cost Effectiveness).","原页成本面板。左图按百万训练 token 定价，右图列同体量成本与 1T 外推。它是快照估算，未固定服务水平、排队和完成时间。":"Cost panel from the original page. The left chart prices per million training tokens, and the right chart lists cost at equal volume plus an extrapolation to 1T. It is a snapshot estimate that does not fix service level, queuing or completion time.","左侧 0.199 乘 276.63 应约 55.05 美元，右侧却列 52.92。0.199 每百万外推到 1T 是 199,000 美元，右侧列 192,531。用 52.92 除 276.63 又约为 0.1913 每百万，与另外两处也不完全相同。页面没有给这些差异的计算细节，不能把它们当作同一条精确公式的三种等价表达。":"On the left, 0.199 times 276.63 should be about 55.05 dollars, yet the right side lists 52.92. Extrapolating 0.199 per million to 1T gives 199,000 dollars, while the right side lists 192,531. Dividing 52.92 by 276.63 gives about 0.1913 per million, which also does not fully match the other two. The page gives no calculation details for these discrepancies, so they cannot be treated as three equivalent expressions of a single exact formula.","这些不一致不改变“该样例报告较低 token 成本”的方向，但限制精确预算复用。对实际研究计划，还应摊销训练服务维护、失败重算、空置 GPU、checkpoint 读写和特征处理成本。相同训练 token 量也不必然有相同训练质量或相同完成时刻。这里仅复述 2026 年 12 月的本地页面快照，不提供现价或采购建议。":"These inconsistencies do not change the direction that \"this example reports a lower token cost,\" but they limit exact reuse for budgeting. Real research plans should also amortize the costs of maintaining the training service, failed reruns, idle GPUs, checkpoint reads and writes, and feature processing. The same number of training tokens also does not necessarily yield the same training quality or the same completion time. This section only restates the local page snapshot from December 2026 and provides no current prices or procurement advice.","TrainForge 页面说研究侧从 LoRA 快速试验、短全参数训练到完整训练逐级筛选，只有有收益才晋级，评价集冻结且与训练数据分开。数学 Qwen3-4B、代码 Qwen3.5-35B-A3B、长程研究 GPT-OSS-20B 分别展示最高约 11、12、14 个百分点的平均基准增益。这些属于具体研究程序与训练方法的页面结果，未将贡献单独归因到 AutoInfra 资源管理。":"The TrainForge page says the research side screens candidates in stages from quick LoRA trials to short full-parameter training to full training, promoting only those that show gains, with evaluation sets frozen and kept separate from training data. Math on Qwen3-4B, code on Qwen3.5-35B-A3B and long-horizon research on GPT-OSS-20B show average benchmark gains of up to about 11, 12 and 14 percentage points respectively. These are page results for specific research procedures and training methods, and the contribution is not separately attributed to AutoInfra resource management.","该页还明确说演示中的 idea-evolution lineage 具有示意性，两张拒绝画面和成功的 Qwen3-4B 参考结果是真实测量。这意味着看起来连续的动画并不等于完整的实测多代进化轨迹。讲解时可以用它理解候选如何晋级，不能从动画形状量出搜索效率或递归增速。":"That page also states that the idea-evolution lineage in the demo is illustrative, whereas the two rejection screens and the successful Qwen3-4B reference result are real measurements. An animation that looks continuous therefore does not equal a fully measured multi-generation evolution trajectory. In a presentation it can help explain how candidates are promoted, but search efficiency or recursive growth rates cannot be measured from the shape of the animation.","Engineer 页面的 SFR-RL 结果又不同。其训练内存从 128.5GiB、第一次大更新 OOM，降到 78.6GiB 并连续 19 次更新稳定；serving 部分报告每生成 token 中位时间降低 60%—69%、长输出吞吐最高 3.14 倍，确认运行中输出 token 相同。网页明确两项工作负载分开、实现细节内部保留。它们不能写成 MoP 的第三组消融，也不能拿推理 tokens/s 替代训练 tokens/s/GPU。":"The SFR-RL results on the Engineer page differ again. Training memory fell from 128.5GiB, with OOM at the first large update, to 78.6GiB with 19 consecutive stable updates. On the serving side, the page reports a 60%—69% reduction in median time per generated token and up to 3.14x throughput for long outputs, with output tokens confirmed identical during runs. The page states explicitly that the two workloads are separate and that implementation details remain internal. They cannot be written up as a third set of MoP ablations, and inference tokens/s cannot substitute for training tokens/s/GPU.","归属边界本身是可验证性的组成。AutoInfra 提供服务，MoP 提供一种训练栈设计，TrainForge 发现并训练方法，Engineer 优化代码和执行路径。几项成果可以互相使用，但“在同一组织页面出现”不构成相同模型、硬件、任务和对照的实验一致性。":"Attribution boundaries are themselves part of verifiability. AutoInfra provides the service, MoP provides a training-stack design, TrainForge discovers and trains methods, and Engineer optimizes code and execution paths. These results can build on one another, but appearing on the same organization's pages does not make them experimentally consistent in model, hardware, task and baseline.","原页图 6 给出 goal、sandbox、经验与已验证奖励、学习算法、AutoInfra、下一模型版本的路径。项目说明 TrainForge 和 Engineer 的驱动模型也通过 AutoInfra 训练，发现的数据、策略和学习方法可以进入下一版。它给出了持续研究回路所需的接口，也明确把算法、训练服务和 sandbox 的 Python、Conda 与包安装环境分开。":"Figure 6 of the original page shows a path through goal, sandbox, experience and verified rewards, learning algorithm, AutoInfra and the next model version. The project states that the driver models of TrainForge and Engineer are also trained through AutoInfra, and that discovered data, strategies and learning methods can enter the next version. It provides the interfaces needed for a continual research loop and explicitly separates the algorithm, the training service and the sandbox's Python, Conda and package installation environment.","原页图 6。经验进入算法，算法形成学习信号，训练服务保存与发布下一模型版本。虚线回路是架构连接，图中没有多代收益、误差条或单位研究成本曲线。":"Figure 6 of the original page. Experience feeds the algorithm, the algorithm forms learning signals, and the training service saves and releases the next model version. The dashed loop is an architectural connection, and the figure contains no multi-generation gains, error bars or curves of research cost per unit.","环境分离减少 agent 为了实验安装依赖时改坏训练或评估条件的机会，也允许 Engineer 在隔离副本里优化 AutoInfra。它不能单独保证奖励真实、测试独立或训练一定改善研究能力。模型得分提高、训练运行更快和改进者更会发现下一代方法，是三个需要分别评价的结果。":"Environment separation reduces the chance that an agent installing dependencies for an experiment will break training or evaluation conditions, and it also lets Engineer optimize AutoInfra in an isolated copy. It cannot by itself guarantee genuine rewards, independent tests or that training will improve research capability. Higher model scores, faster training runs and an improver that becomes better at discovering next-generation methods are three outcomes that need separate evaluation.","要把该架构变成递归加速证据，需要冻结相同新任务与总预算，让旧版和新版研究 agent 分别提出、实现和筛选方法，比较有效发现数、失败成本和端到端时间，再让新发现进入下一轮。现有页面与 MoP 表格没有给出完整的多代对照。因此可确认的成果是共享执行能力和具体训练效率进步，改进速度是否自增强仍是开放的测量问题。":"Turning this architecture into evidence of recursive acceleration would require freezing the same new tasks and total budget, letting the old and new research agents each propose, implement and screen methods, comparing the number of effective discoveries, failure costs and end-to-end time, and then feeding the new discoveries into the next round. The current pages and MoP tables provide no complete multi-generation comparison. What can be confirmed is shared execution capability and concrete gains in training efficiency, while whether the rate of improvement is self-reinforcing remains an open measurement question.","为何不能只做 FSDP 参数切分就获得百万上下文？":"Why can FSDP parameter sharding alone not deliver million-token contexts?","FSDP 主要减少持久参数、梯度和 optimizer 状态。长序列的 attention、专家路由中间量与 N×V 词表 logits 仍可能形成瞬时峰值。MoP 用不同组件的分片和流水线共同处理这些峰值。论文第 5 页内存表与第 8 页 OOM 结果共同支持这种问题分解，单一切分轴不能覆盖全部状态。":"FSDP mainly reduces persistent parameters, gradients and optimizer state. Attention over long sequences, expert-routing intermediates and N×V vocabulary logits can still create transient peaks. MoP handles these peaks jointly through component-specific sharding and pipelining. The memory table on page 5 and the OOM results on page 8 of the paper together support this decomposition of the problem, and no single sharding axis covers all the state.","1T、256K 的 8.2 倍是否包含更多 GPU？":"Does the 8.2x at 1T and 256K include more GPUs?","表 2 在同一 1T、12 个 8×H200 节点设置里比较 140 和 17 tokens/s/GPU，速度比由两列相除得到，未增加 GPU 分母。它不能直接换作训练同等模型质量的 8.2 倍总时间节省，因为该表主要记录系统吞吐，没有同等收敛质量和完整研究周期的实验。":"Table 2 compares 140 and 17 tokens/s/GPU within the same 1T setting of 12 8×H200 nodes, and the speed ratio comes from dividing the two columns without increasing the GPU denominator. It cannot be directly translated into an 8.2x total time saving for training a model to equal quality, because the table mainly records system throughput and includes no experiments on equal convergence quality or the full research cycle.","1M 时对照 OOM，能否称训练速度无限提升？":"When the baseline goes OOM at 1M, can training speed be called infinitely improved?","OOM 表示该配置没有完成有效测量，缺少可用速度分母。正确结论是同等报告硬件下 MoP 跑通了基线未跑通的工作点。若扩基线硬件或换布局，可能获得新的比较点，但需要额外实测。任何有限或无限倍数都不能由 100 与 OOM 直接计算。":"OOM means the configuration did not complete a valid measurement and lacks a usable speed denominator. The correct conclusion is that, on the same reported hardware, MoP ran an operating point the baseline could not. Expanding the baseline's hardware or changing its layout might yield a new comparison point, but that requires additional measurement. No finite or infinite factor can be computed directly from 100 and OOM.","共用 GPU 会不会破坏研究实验的独立性？":"Does sharing GPUs undermine the independence of research experiments?","共享硬件与统计独立性并不等价，模型参数、数据、随机性与版本可隔离，仍能进行受控比较。资源竞争却可能改变延迟、失败率和完成预算，因而需要记录调度与实际运行时间。原页展示持久请求和容量复用，没有给出所有共享负载下的性能隔离保证。":"Shared hardware and statistical independence are not equivalent. Model parameters, data, randomness and versions can be isolated, so controlled comparisons remain possible. Resource contention, however, can change latency, failure rates and completion budgets, so scheduling and actual runtime should be recorded. The original page shows persistent requests and capacity reuse but gives no performance-isolation guarantee under all shared workloads.","更小 K3 能否推出更好的 RL 最终成绩？":"Does a smaller K3 imply better final RL results?","训练和推理概率一致有助于避免重要性权重与 KL 估计中的实现噪声，但 RL 还受奖励、数据、优化超参数和采样策略影响。当前 K3 表未与同条件下的最终任务收益形成因果对照。因此它是一个有用的数值工程指标，不能独立推出能力增益。":"Consistency between training and inference probabilities helps avoid implementation noise in importance weights and KL estimates, but RL is also affected by rewards, data, optimization hyperparameters and sampling strategy. The current K3 table forms no causal comparison with final task gains under the same conditions. It is therefore a useful numerical engineering metric that cannot on its own establish capability gains.","基础设施优化与改进者自我改进应怎样一起评价？":"How should infrastructure optimization and improver self-improvement be evaluated together?","先用固定工作负载验证训练或推理效率，再在固定总资源预算下比较 agent 发现有效方法的能力。若新版 agent 又能提出更好服务设计，还需要第三层独立验证该设计。把三层证据分别保存，才能知道收益来自更快机器、更好研究策略，还是仅仅更多采样。":"First verify training or inference efficiency on fixed workloads, then compare agents' ability to discover effective methods under a fixed total resource budget. If a new agent version also proposes a better service design, a third layer must independently validate that design. Only by keeping the three layers of evidence separate can one tell whether gains come from faster machines, better research strategies or merely more sampling."}, pictures={};
+const attrList=['alt','title','placeholder','aria-label','aria-description','aria-valuetext'];
+const hasHan=s=>/[\u3400-\u9fff]/.test(s);
+const memo=new WeakMap();
+const storage='aris.rsi.seminar.language';
+const normal=s=>s.replace(/\s+/g,' ').trim();
+let english=false;
+function getPreferred(){
+ if(inFrame)return new URL(location.href).searchParams.get('lang')==='en';
+ const x=new URL(location.href).searchParams.get('lang');
+ if(x==='zh'||x==='en')return x==='en';
+ try{return localStorage.getItem(storage)==='en'}catch{return false}
+}
+function dynamicEnglish(text,el){
+ const s=normal(text);
+ const builtins={
+  '点击缩小':'Zoom out','点击查看细节':'Zoom in','侧读':'Brief','原图':'Original','交互图':'Interactive','原始数据图':'Source data','原表':'Source table','方法与设置':'Methods','关闭大图 ×':'Close ×','放大图表':'Enlarge figure','点击图片放大':'Click to zoom','查看原文 ↗':'Source ↗','无':'N/A','已结束':'Ended','缺值':'Missing','关闭':'Close','目录':'Contents','关闭 ×':'Close ×','侧读 ↗':'Brief ↗','精读 ↗':'Read ↗',
+  '弱模型全错。强弱分差最大，组内回答却没有优劣之分。':'The weaker model missed every sample. The gap is maximal, yet rewards cannot distinguish responses within the group.',
+  '弱模型也已全对，原来的题可能已经饱和。':'Both models now answer correctly every time. The task may be saturated.',
+  '答对一半时，二元奖励的组内离散程度最大。':'Binary rewards vary most when half of the responses are correct.'
+ };
+ if(builtins[s])return builtins[s];
+ let m;
+ if(m=s.match(/^专题 (\d+) (.+)$/))return 'Topic '+m[1]+' · '+(m[2]==='模型生产'?'Model development':m[2]);
+ if(m=s.match(/^(\d+) (网页采集|预训练选数|Meta 合成数据|.+[一-龥].*)$/)){
+  const b=dictionary[m[2]]||builtins[m[2]];
+  if(b)return m[1]+'　'+b;
+ }
+ if(m=s.match(/^(?:第 )?(\d+) (步|轮)(.*)$/))return (m[2]==='步'?'Step ':'Round ')+m[1]+m[3].replace(/已结束/g,'ended').replace(/缺值/g,'missing').replace(/无/g,'n/a');
+ if(m=s.match(/^最近一次干预 · 第 (\d+) 步/)){
+  const edits={3:'Fixed option mapping and multipart extraction',6:'Fixed compound answers and multivalue matching',10:'Fixed LaTeX and angle grading',22:'Introduced a KL penalty of 0.001',27:'Raised the KL coefficient to 0.01',38:'Fixed whitespace and unit handling'};
+  return 'Latest change · Step '+m[1]+' · '+edits[m[1]]+'. The evaluation grader stayed fixed.';
+ }
+ if(m=s.match(/^这份提交每跑一遍测试集约花 \$([\d.]+)，F1 约为 ([\d.]+)/)){
+   return 'One test pass costs about $'+m[1]+' at F1 ≈ '+m[2]+'. '+(s.includes('当前预算')?'This exceeds the current budget.':'Light green marks the new options.')+' The log axis shows one budget slice. The official score integrates across budgets.';
+ }
+ if(m=s.match(/^训练等其他开销（灰色）仍占 ([\d.]+) 分钟。解码（绿色）缩短到 ([\d.]+) 分钟，全程 ([\d.]+) 分钟。/))return 'Training and other work (gray) still take '+m[1]+' min. Decoding (green) takes '+m[2]+' min, for a total of '+m[3]+' min.';
+ if(m=s.match(/^答对样本相对均值为 \+([\d.]+)，答错样本为 −([\d.]+)/))return 'Correct responses are +'+m[1]+' above the mean. Incorrect responses are −'+m[2]+' relative to the mean.';
+ if(s.endsWith('原始图表'))return s.replace(/原始图表$/,'original chart');
+ if(/^(?:\$[\d.]+|[\d.]+ h) · /.test(s))return s.replace(/无/g,'n/a').replace(/缺值/g,'missing');
+ if(s.startsWith('放大')&&dictionary[s.slice(2).trim()])return 'Expand '+dictionary[s.slice(2).trim()];
+ return text;
+}
+
+function toEnglish(original,n,attr){
+ const s=original.trim();
+ if(!s||!hasHan(s))return original;
+ const el=attr?n:n.parentElement;
+ let v;
+ if(app==='article'&&el){
+  if(el.closest('.lab-tree,.lab-scale'))v=translateStudy(s);
+  else if(el.closest('.lab-sft,.lab-rl'))v=translateTraining(s);
+  else if(el.closest('.lab-sets,.lab-map,.lab-return,.lab-cost'))v=translateCycle(s);
+ }
+ if(v==null||v===s)v=dictionary[normal(s)]||dynamicEnglish(s,el);
+ if(v==null||v===s)return original;
+ const left=original.length-original.trimStart().length, right=original.trimEnd().length;
+ const spaced=!attr&&n.previousSibling&&n.previousSibling.nodeType===1&&/^[\w(]/.test(v)&&/[\w)²]/.test(n.previousSibling.textContent.trim().slice(-1))&&!left;
+ const trail=!attr&&n.nextSibling&&n.nextSibling.nodeType===1&&/[a-zA-Z0-9.).,!?]$/.test(v)&&/^[\w(]/.test(n.nextSibling.textContent.trim().slice(0,1))&&right===original.length;
+ return original.slice(0,left)+(spaced?' ':'')+v+(trail?' ':'')+original.slice(right);
+}
+function applyValue(n,attr){
+ const value=attr?n.getAttribute(attr):n.nodeValue;
+ if(value==null)return;
+ const entries=memo.get(n),entry=entries?.[attr],source=entry&&entry.en===value?entry.zh:value;
+ if(!hasHan(source))return;
+ const target=english?toEnglish(source,n,attr):source;
+ if(value===target)return;
+ if(english){
+  if(!entries)memo.set(n,Object.create(null));
+  memo.get(n)[attr]={zh:source,en:target};
+ }
+ if(attr)n.setAttribute(attr,target);else n.nodeValue=target;
+}
+function walk(n){
+ if(n.nodeType===3){applyValue(n,'');return}
+ if(n.nodeType!==1||/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/i.test(n.tagName)||n.hasAttribute('data-skip-lang'))return;
+ for(const key of attrList)if(n.hasAttribute(key))applyValue(n,key);
+ if(n.hasAttribute('data-figure-lang')){
+  const rec=pictures[n.getAttribute('data-figure-lang')];
+  if(rec){const key=n.localName==='image'?'href':'src';const img=english?rec.en:rec.zh;
+    if(n.getAttribute(key)!==img)n.setAttribute(key,img);
+  }
+ }
+ for(let c=n.firstChild;c;c=c.nextSibling)walk(c);
+}
+window.seminarOriginal=(n,k)=>memo.get(n)?.[k]?.zh??(k?n.getAttribute(k):n.nodeValue);
+const observer=new MutationObserver(items=>{
+ if(!english)return;
+ const batch=new Set();
+ for(const m of items){
+  if(m.type==='childList'){for(const added of m.addedNodes)if(added.isConnected)batch.add(added)}
+  else if(m.type==='attributes')applyValue(m.target,m.attributeName);
+  else if(m.target.isConnected)batch.add(m.target);
+ }
+ for(const n of batch)if(!batch.has(n.parentNode))walk(n);
+});
+function listen(){
+ observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attrList});
+}
+function anchor(){
+ const panel=document.querySelector('dialog[open] .drawer-list:not([hidden])');
+ if(panel&&panel.scrollTop>0){const el=[...panel.children].find(c=>c.getBoundingClientRect().bottom>panel.getBoundingClientRect().top);if(el){const y=el.getBoundingClientRect().top;return ()=>panel.scrollTop+=el.getBoundingClientRect().top-y;}}
+ if(scrollY<60)return ()=>{};
+ let el=document.elementFromPoint(innerWidth*.54,Math.min(175,innerHeight*.25))?.closest('p,li,tr,summary,figure,section,article,h2,h3,.chart,.lab,.trainpair');
+ if(!el||el.closest("dialog"))el=[...document.querySelectorAll('main p,main h2,main h3,main figure,main .chart,body>p,body>section,body>figure')].find(p=>p.getBoundingClientRect().bottom>85);
+ if(!el)return ()=>{};
+ let y=el.getBoundingClientRect().top;
+ return ()=>{const diff=el.getBoundingClientRect().top-y;if(Math.abs(diff)>1)window.scrollBy({top:diff,behavior:'instant'})};
+}
+const controls=[];
+const heading=app==='article'?document.querySelector('.hero h1'):null;
+const originalHeading=heading?.innerHTML;
+if(heading)heading.setAttribute('data-skip-lang','');
+function add(where,after,cls){
+ if(!where)return;
+ const b=document.createElement('button');
+ b.type='button';b.className='lang-toggle '+(cls||'');b.setAttribute('data-skip-lang','');
+ b.innerHTML='<span lang="zh-CN">中</span><i></i><span lang="en">EN</span>';
+ b.addEventListener('click',()=>switchLanguage(!english,true));
+ if(after)where.after(b);else where.prepend(b);
+ controls.push(b);
+}
+if(!inFrame){
+ if(app==='article'){
+  add(document.querySelector('.mast .tools'));add(document.getElementById('play-nav'),true,'in-toc');
+  for(const sel of ['#present','#reader','#outline']){
+    const close=document.querySelector(sel+' .close');add(close?.parentElement);if(close)close.before(controls[controls.length-1]);
+  }
+  add(document.getElementById('float-index'),true,'floating');
+  const floating=controls.at(-1);
+  const onScroll=()=>floating.classList.toggle('shown',scrollY>96);
+  onScroll();window.addEventListener('scroll',onScroll,{passive:true});
+ }else add(document.body,false,'standalone');
+}
+function updateLinks(){
+ if(inFrame)return;
+ for(const a of document.links){
+   const raw=a.getAttribute('href');
+   if(!raw||raw.startsWith('#')||/^(http|mailto)/.test(raw)||!raw.includes('.html'))continue;
+   const path=raw.split('?')[0];a.setAttribute('href',path+'?lang='+(english?'en':'zh'));
+ }
+}
+function updateFrame(){
+ const frame=document.querySelector('#reader iframe');
+ if(frame)frame.contentWindow?.postMessage({type:'aris-seminar-language',language:english?'en':'zh'},'*');
+}
+function switchLanguage(en,save){
+ const restore=save||inFrame?anchor():()=>{};
+ observer.disconnect();
+ english=en;
+ if(heading)heading.innerHTML=en?'Why Treat <i>RSI</i> as<br>Infrastructure<span>?</span>':originalHeading;
+ root.lang=en?'en':'zh-CN';
+ for(const b of controls){
+  b.title=english?'切换至中文':'Switch to English';
+  b.setAttribute('aria-label',b.title);
+  b.setAttribute('aria-pressed',String(en));
+ }
+ if(save&&!inFrame){
+  try{localStorage.setItem(storage,en?'en':'zh')}catch{}
+  try{const u=new URL(location.href);if(u.searchParams.has('lang')){u.searchParams.set('lang',en?'en':'zh');history.replaceState(history.state,'',u)}}catch{}
+ }
+ walk(document.querySelector('title'));walk(document.body);
+ updateLinks();
+ if(app==='article')updateFrame();
+ if(en)listen();
+ document.dispatchEvent(new Event('seminar-language'));
+ restore();
+}
+if(inFrame)window.addEventListener('message',evt=>{
+ if(evt.source===parent&&evt.data?.type==='aris-seminar-language'&&english!==(evt.data.language==='en'))switchLanguage(evt.data.language==='en',false);
+});
+if(app==='article')document.querySelector('#reader iframe').addEventListener('load',updateFrame);
+window.seminarLanguage=()=>english?'en':'zh';
+switchLanguage(getPreferred(),false);
+})();
+</script></body>
+</html>

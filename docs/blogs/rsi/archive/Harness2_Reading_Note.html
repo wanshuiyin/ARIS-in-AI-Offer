@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="paper-reading-source" content="Harness2_Reading_Note.md">
+<meta name="paper-reading-sha256" content="fcd9acd536a928756aee87664a87a0219da1cc112c91c9bf1540efa9cc734774">
+<meta name="paper-reading-generated-at" content="2026-12-20 04:33 UTC">
+<title>Harness²｜没有标准答案时，Agent 怎样改自己并让下一题受益</title>
+
+<style>
+  :root {
+    --bg: #f8f6f1;
+    --paper: #ffffff;
+    --ink: #1e242b;
+    --ink-soft: #4b5563;
+    --muted: #76818f;
+    --rule: #e6e1d6;
+    --accent: #1d4e89;
+    --accent-soft: #eef4fb;
+    --warm: #b45309;
+    --good: #166534;
+    --good-soft: #f0fdf4;
+    --warn: #9a3412;
+    --warn-soft: #fff7ed;
+    --bad: #991b1b;
+    --bad-soft: #fef2f2;
+    --code-bg: #f4f1ea;
+    --serif: "Source Serif 4", "Noto Serif SC", "Songti SC", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --mono: "JetBrains Mono", "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15.5px;
+    line-height: 1.78;
+    -webkit-font-smoothing: antialiased;
+  }
+  .layout {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 256px minmax(0, 1fr);
+    gap: 36px;
+    padding: 32px 28px 80px;
+    align-items: start;
+  }
+  .sidebar {
+    position: sticky;
+    top: 28px;
+    max-height: calc(100vh - 56px);
+    overflow-y: auto;
+    padding-right: 12px;
+    border-right: 1px solid var(--rule);
+  }
+  .toc-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 12px;
+  }
+  .toc-nav { display: flex; flex-direction: column; gap: 3px; }
+  .toc-nav a {
+    text-decoration: none;
+    color: var(--ink-soft);
+    font-size: 13px;
+    line-height: 1.45;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .toc-nav a:hover { background: var(--accent-soft); color: var(--accent); }
+  .toc-nav a.toc-h2 { font-weight: 600; color: var(--ink); margin-top: 5px; }
+  .toc-nav a.toc-h3 { padding-left: 18px; font-size: 12.5px; color: var(--muted); }
+  .main {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    padding: 40px 48px 54px;
+    box-shadow: 0 6px 28px rgba(24, 30, 38, 0.04);
+    min-width: 0;
+    overflow: hidden;
+  }
+  .eyebrow {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--warm);
+    margin: 0 0 8px;
+  }
+  h1.doc-title {
+    font-family: var(--serif);
+    font-size: 29px;
+    line-height: 1.32;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 0 0 14px;
+  }
+  .meta-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    font-size: 12px;
+    color: var(--muted);
+    padding-bottom: 18px;
+    border-bottom: 2px solid var(--accent);
+    margin-bottom: 22px;
+  }
+  .meta-bar code {
+    background: var(--code-bg);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-soft);
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--kpi-cols, 4), minmax(0, 1fr));
+    gap: 12px;
+    margin: 0 0 26px;
+  }
+  .kpi-card {
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 13px 15px;
+  }
+  .kpi-val {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1.15;
+  }
+  .kpi-lbl { font-size: 12.5px; font-weight: 600; color: var(--ink); margin-top: 4px; }
+  .kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  h2 {
+    font-family: var(--serif);
+    font-size: 21px;
+    color: var(--ink);
+    margin: 38px 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--rule);
+  }
+  h3 { font-size: 16.5px; font-weight: 700; color: var(--accent); margin: 26px 0 10px; }
+  p { margin: 0 0 14px; overflow-wrap: anywhere; }
+  ul, ol { margin: 0 0 16px; padding-left: 22px; }
+  li { margin-bottom: 6px; overflow-wrap: anywhere; }
+  strong { color: #11161c; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.87em;
+    background: var(--code-bg);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: #8c2f19;
+    overflow-wrap: anywhere;
+  }
+  pre {
+    background: var(--code-bg);
+    padding: 14px 16px;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+  pre code { background: transparent; padding: 0; color: var(--ink); }
+  .math-block { overflow-x: auto; margin: 16px 0; text-align: center; padding: 4px 0; }
+  hr { border: 0; border-top: 1px solid var(--rule); margin: 30px 0; }
+  .callout {
+    margin: 18px 0;
+    padding: 14px 18px;
+    border-radius: 8px;
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+    font-size: 14.8px;
+  }
+  .callout-title { font-weight: 700; font-size: 13.5px; color: var(--accent); margin-bottom: 6px; }
+  .callout-warn { border-left-color: var(--warm); background: var(--warn-soft); }
+  .callout-warn .callout-title { color: var(--warn); }
+  .callout-good { border-left-color: var(--good); background: var(--good-soft); }
+  .callout-good .callout-title { color: var(--good); }
+  .callout-bad { border-left-color: var(--bad); background: var(--bad-soft); }
+  .callout-bad .callout-title { color: var(--bad); }
+  .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+  img { max-width: 100%; height: auto; }
+  figure.paper-fig {
+    margin: 22px 0;
+    padding: 14px 16px 12px;
+    background: #fcfcfa;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    text-align: center;
+  }
+  figure.paper-fig img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 6px;
+    cursor: zoom-in;
+    transition: opacity 0.15s ease;
+  }
+  figure.paper-fig img:hover { opacity: 0.96; }
+  figure.paper-fig figcaption {
+    margin-top: 10px;
+    font-size: 12.8px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+  .table-wrap { width: 100%; overflow-x: auto; margin: 18px 0 24px; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.8px; line-height: 1.55; }
+  thead th {
+    background: #f4f1ea;
+    color: var(--ink);
+    font-weight: 700;
+    padding: 10px 11px;
+    border-top: 2px solid var(--ink);
+    border-bottom: 1.5px solid var(--ink-soft);
+    white-space: nowrap;
+  }
+  tbody td { padding: 9px 11px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  tbody tr:hover { background: #faf8f3; }
+  details {
+    margin: 12px 0;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--bg);
+    padding: 12px 16px;
+  }
+  details summary { cursor: pointer; font-weight: 700; color: var(--accent); list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::before { content: "▸ "; display: inline-block; }
+  details[open] summary::before { content: "▾ "; }
+  details p { margin-top: 10px; margin-bottom: 0; font-size: 14.5px; }
+  .lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 20, 26, 0.88);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 20px;
+    cursor: zoom-out;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img {
+    max-width: 94vw;
+    max-height: 82vh;
+    width: auto;
+    height: auto;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+  }
+  .lightbox-cap {
+    color: #e5e7eb;
+    font-size: 13px;
+    margin-top: 12px;
+    max-width: 820px;
+    text-align: center;
+  }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; padding: 16px 12px 56px; gap: 20px; }
+    .sidebar { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--rule); padding: 0 0 14px; }
+    .main { padding: 24px 18px 36px; border-radius: 10px; }
+    h1.doc-title { font-size: 22px; }
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    figure.paper-fig { padding: 10px; }
+  }
+
+:root{--bg:#f6f4ef;--ink:#1c292b;--ink-soft:#46575a;--accent:#12615b;--accent-soft:#eaf4f1;--rule:#dcded6;--muted:#5a696b}
+html{scroll-padding-top:20px;scroll-behavior:auto}body{font-size:16px;line-height:1.88}
+.main{border-radius:6px;box-shadow:none;padding-top:32px}
+.main .doc-title{font-size:clamp(25px,2.2vw,33px);line-height:1.42;letter-spacing:.002em;text-wrap:balance;overflow-wrap:anywhere}
+h2{font-size:23px;line-height:1.55;text-wrap:pretty}a{color:var(--accent);text-underline-offset:3px;overflow-wrap:anywhere}
+figure.paper-fig{background:white;padding:12px;border-radius:5px}figure.paper-fig figcaption{text-align:left;font-size:13px;line-height:1.65;padding:5px 4px 0}
+.toc-nav a{padding:7px 8px}.toc-nav a.seen{background:#deeae4;color:#144d44}.meta-bar{display:none}
+.eyebrow{text-transform:none;letter-spacing:.08em;font-size:12px;line-height:1.6}
+.callout{font-size:15.5px}.callout-title{font-size:14px}.kpi-card{border-radius:4px;border:0;border-top:2px solid #c1d2cc;background:#f6f8f6;overflow-wrap:anywhere}
+.kpi-grid{margin:18px 0 20px}.kpi-val{font-family:var(--sans);font-variant-numeric:tabular-nums;font-size:21px}
+table{min-width:480px}td{overflow-wrap:anywhere}.table-wrap{overscroll-behavior-inline:contain}
+.lightbox-cap{max-height:15vh;overflow:auto;flex-shrink:0}.lightbox.open img{flex-shrink:0;max-height:76vh}
+@media(max-width:960px){.layout{display:flex;flex-direction:column;padding:10px;gap:12px}.sidebar,.main{width:100%}.sidebar{padding:0 6px;border:none}.toc-label{display:none}.toc-nav{flex-direction:row;overflow-x:auto;scrollbar-width:thin;gap:6px}.toc-nav a.toc-h2,.toc-nav a.toc-h3{margin:0;white-space:nowrap;flex-shrink:0;background:#ebece4;font-size:12px}.toc-nav a.seen{background:#d9e8e2}.main{padding:21px 16px 32px}.main .doc-title{font-size:23px}.eyebrow{font-size:11px;letter-spacing:.025em}.kpi-grid{gap:6px}.kpi-val{font-size:17px}.kpi-card{padding:9px}.kpi-grid .kpi-card:nth-child(3):last-child{grid-column:1/-1}.kpi-sub{font-size:11px}.kpi-lbl{font-size:12px}figure.paper-fig{padding:6px}h2{font-size:20px}.callout{padding:12px}body{font-size:15.5px}}
+@media print{body{background:white}.layout{display:block;padding:0}.sidebar{display:none}.main{padding:0;border:0}figure,.callout,details,table{break-inside:avoid}h2,h3{break-after:avoid}details>*{display:block!important}}
+</style>
+<style>.backlinks{display:flex;gap:12px;margin:0 0 14px;font:600 13px/1.6 system-ui;color:#23655d}.backlinks a{color:inherit;text-decoration:none}.backlinks a:hover{text-decoration:underline}
+html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script></head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="toc-label">Contents · 目录</div>
+    <nav class="toc-nav">
+      <a class="toc-h2" href="#1-开放任务里的困难是连改对了没有都不知道">1. 开放任务里的困难，是连“改对了没有”都不知道</a>
+<a class="toc-h2" href="#2-一步改进要经历提出实跑和组合">2. 一步改进要经历提出、实跑和组合</a>
+<a class="toc-h2" href="#3-递归的宽度深度与真正继承的东西">3. 递归的宽度、深度与真正继承的东西</a>
+<a class="toc-h2" href="#4-实证收益有多大花了什么预算">4. 实证收益有多大，花了什么预算</a>
+<a class="toc-h3" href="#移除当场试跑过去的经验还值多少">移除当场试跑，过去的经验还值多少</a>
+<a class="toc-h3" href="#编辑者必须比执行者强吗">编辑者必须比执行者强吗</a>
+<a class="toc-h2" href="#5-哪些组件确实在发挥作用">5. 哪些组件确实在发挥作用</a>
+<a class="toc-h2" href="#6-评估边界与局限性">6. 评估边界与局限性</a>
+<a class="toc-h2" href="#7-留给下一次改进的经验是否可靠">7. 留给下一次改进的经验是否可靠</a>
+    </nav>
+  </aside>
+  <main class="main"><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div>
+    <div class="eyebrow">RSI  /  精读  02    ·    Harness · 运行程序</div>
+    <h1 class="doc-title">Harness²｜没有标准答案时，Agent 怎样改自己并让下一题受益</h1>
+    <div class="meta-bar">
+      <span>Source: <code>Harness2_Reading_Note.md</code></span>
+      <span>SHA256: <code>bc78e88f807c</code></span>
+      <span>Rendered: 2026-12-20 04:33 UTC</span>
+      <span>点击任意原图可放大查看（Esc 关闭）</span>
+    </div>
+    <div class="kpi-grid" style="--kpi-cols:2"><div class="kpi-card"><div class="kpi-val">+11.5 点</div><div class="kpi-lbl">单步 WorkBuddy 提升</div><div class="kpi-sub">GLM-5 / OpenCode · 64.2→75.7</div></div><div class="kpi-card"><div class="kpi-val">8 类</div><div class="kpi-lbl">可编辑运行组件</div><div class="kpi-sub">提示、技能、脚本、工具与运行逻辑等</div></div></div>
+    <div class="callout callout-info"><div class="callout-title">一句话总结</div><p>Harness² 用同题对照执行来修改当前 harness，再把可执行组件和有证据的改进经验写入长期库，让以后任务从相同起点出发时也能获得更好的适配过程。</p></div>
+<p><em>Harness²: Recursive Agent Harnessing for an Open World</em> · Ruiyao Xu、Yanfei Chen 等，Northwestern University 与 Google Cloud AI Research · <a href="https://arxiv.org/abs/2610.14224" target="_blank" rel="noopener noreferrer">论文原文</a> · 阅读版本 arXiv:2610.14224v1，提交于 2026-10-09，PDF 题头日期 2026-10-12。以下页码均为 PDF 页码。</p>
+<h2 id="1-开放任务里的困难是连改对了没有都不知道">1. 开放任务里的困难，是连“改对了没有”都不知道</h2>
+<p>有测试集时，可以生成多个 Agent 程序，再按准确率筛选。但办公室文档、网页交付、职业分析等任务到来时，经常没有标准答案供运行中的编辑者调用。一个措辞完整的答案也可能漏掉真正业务要求。此时如何决定该保留哪项 harness 修改，是本文的核心问题。</p>
+<p>作者把模型参数冻结，可编辑部分分成八类，包括系统提示、guardrails、memory、skills、工具指导、scripts、subagents 和 middleware plugin。后两类尤其说明，harness 可以改变可执行工具逻辑和运行时干预，能够影响真实行动。</p>
+<p>论文进一步区分执行 harness H 和改进 harness R。H 决定当前任务怎样做，R 决定如何根据证据修改 H。这里的递归分成同题内继续改进，以及跨题积累改进经验两层，读懂这一区分才能理解标题里的平方。</p>
+<h2 id="2-一步改进要经历提出实跑和组合">2. 一步改进要经历提出、实跑和组合</h2>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1356/620" loading="lazy" src="../figures/Harness2_fig3_p5.png" alt="原图 3，PDF 第 5 页。左侧改当前执行程序，右侧在题目结束后更新改进库，两个时间尺度相互连接。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 3，PDF 第 5 页。左侧改当前执行程序，右侧在题目结束后更新改进库，两个时间尺度相互连接。</figcaption></figure>
+<p>Propose 先运行当前 harness，取得参考轨迹和交付物。随后两个编辑角色分别提出跨领域 invariant 改动，以及当前领域特有的 domain 改动。前者处理工具调用、规划、上下文和委派，后者处理业务知识、专业流程与约束。</p>
+<p>Probe 把两个候选都放回相同任务执行，保持模型与环境配置匹配，再和参考运行比较。比如某次表格任务聚合错了粒度，通用改动可能要求先确认分组键，领域改动可能加入按渠道核对的脚本。只有真正运行后，才知道流程是否按预期改变。</p>
+<p>Compose 读取原程序、diff、参考与候选轨迹，选择合并、修订、只保留一边，或维持原状，再执行组合后的程序。两项单独有益的修改也可能冲突，所以组合本身是有实跑结果的步骤。反馈来自行为差异、源材料与产物对照，论文明确承认它们不构成正确性验证，公共盲点和采样波动仍会影响决定。</p>
+<h2 id="3-递归的宽度深度与真正继承的东西">3. 递归的宽度、深度与真正继承的东西</h2>
+<p>并行版本在预算 k 下取得 k 份基线执行，分别提出 k 个 invariant 与 k 个 domain 候选并实跑，再由 k 个独立组合会话读取整个候选池，各自产生继任程序。实现中只有一次种群更新，k 增大的是宽度。</p>
+<p>顺序版本则连续做 k 步，每一步接收上一版 harness 和累积证据，具有真实链式深度。k 大于 1 时，选择器只看匿名交付物、任务要求和源材料，挑出已有输出，不接触其来源 harness，也不生成综合新答案。k 等于 1 时无需这个选择器。</p>
+<p>跨任务更新发生在交付之后。系统把被采用的可执行 harness 和有对照依据的经验放进库，每项配有 EXPERIENCE.md 及索引，证据不足时不新增经验。下一题重新从共同 H0 出发，由更新后的 R 指导检索、适配与组合。因而不会把一份高度定制的上题运行环境原样带到下一题。固定的是模型、阶段指令与决策规则，持续变化的是改进库。</p>
+<p>例如上题留下“先检查聚合粒度”的经验和核对脚本，下一题可以改用新字段重新验证。旧表格里的渠道名与结论不应无条件继承。这样的设计把可迁移程序和任务事实分开处理。</p>
+<h2 id="4-实证收益有多大花了什么预算">4. 实证收益有多大，花了什么预算</h2>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1356/1181" loading="lazy" src="../figures/Harness2_table1_p8.png" alt="原表 1，PDF 第 8 页。主行是单步 k=1，浅蓝增量行是改成并行 k=5 后的额外收益，不能把它误读成独立总分。" onclick="openLightbox(this.src, this.alt)"><figcaption>原表 1，PDF 第 8 页。主行是单步 k=1，浅蓝增量行是改成并行 k=5 后的额外收益，不能把它误读成独立总分。</figcaption></figure>
+<p>实验覆盖 WorkBuddy-Bench 的 Code、Web、Office，长流程职业任务 JobBench，以及法律任务 LAB。执行模型为 Gemini 3.5 Flash 与 GLM-5，各配 OpenCode、Codex，默认编辑器为运行在 OpenCode 上的 Claude Opus 4.8。每个流从空改进库开始，三次运行打乱任务顺序，报告均值与标准差。LAB 的 Partial 是逐标准通过率，并非完整任务全对率。</p>
+<p>单步结果中，GLM-5 配 OpenCode 的 WorkBuddy 宏平均从 64.2 升至 75.7，提高 11.5 个百分点。Gemini 同配置从 72.4 升至 77.5，提高 5.1 点，再加并行递归达到 80.8。JobBench 单步最大增益为 4.5 点，LAB Partial 最大增益为 11.8 点。提升跨模型和初始 harness 都出现，但 LAB 上 Gemini 配 Codex 的单步成绩仍低于 Meta-Harness 对照，不能写成每个单项都第一。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 885/451" loading="lazy" src="../figures/Harness2_fig6_p10.png" alt="原图 6，PDF 第 10 页。横轴按每题百万 tokens 计入执行和改进，纵轴是相对初始 harness 的得分增加，需同时读成本与收益。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 6，PDF 第 10 页。横轴按每题百万 tokens 计入执行和改进，纵轴是相对初始 harness 的得分增加，需同时读成本与收益。</figcaption></figure>
+<p>k 从 1 增至 5，Gemini/OpenCode 在 JobBench 的增益从 4.5 升至 7.5，在 WorkBuddy 从 5.1 升至 8.4。论文报告这些点处于所比较配置的经验 Pareto 前沿。主表的 #Steps 是任务执行步数，无法代表参考运行、编辑、候选 probe、组合和选择的全部开销。总 tokens 更完整，但不同模型的 tokens 单价与可用并行度又会影响金额、延迟，所以本文没有证明递归预算可以无限增加而持续划算。</p>
+<h3 id="移除当场试跑过去的经验还值多少">移除当场试跑，过去的经验还值多少</h3>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 870/306" loading="lazy" src="../figures/Harness2_fig7_p11.png" alt="原图 7，PDF 第 11 页。左图只靠经验库直接改写，右图把 JobBench 积累的经验用于 WorkBuddy。两组比较的基线不同。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 7，PDF 第 11 页。左图只靠经验库直接改写，右图把 JobBench 积累的经验用于 WorkBuddy。两组比较的基线不同。</figcaption></figure>
+<p>主实验在当前任务上运行多个候选程序，效果中包含额外搜索预算的贡献。图 7 左侧把这一步拿掉，编辑器直接改写程序，之后执行交付。在 WorkBuddy 的 Code、Web、Office 上，不带经验库的直接修改有两项低于原始程序。使用此前以 k=5 积累的库，三项则分别比原始程序高 0.9、4.4 和 5.1 个百分点。这把一部分试错成本移到了积累经验的阶段。右图恢复一次改进，把 JobBench 的经验提供给 WorkBuddy，在未加入这份经验的一步改进之上又得到 0.6、0.5 和 2.9 个百分点的增益。</p>
+<h3 id="编辑者必须比执行者强吗">编辑者必须比执行者强吗</h3>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1338/409" loading="lazy" src="../figures/Harness2_fig8_p11.png" alt="原图 8，PDF 第 11 页。同一个模型同时执行和修改 Harness，OpenCode、k=2。每组比较该模型各自的基础程序与改进程序。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 8，PDF 第 11 页。同一个模型同时执行和修改 Harness，OpenCode、k=2。每组比较该模型各自的基础程序与改进程序。</figcaption></figure>
+<p>作者让五个模型分别兼任执行者与编辑者。三个基准上，每个模型的成绩都高于它自己的基础版本。Claude Opus 5 在 WorkBuddy、JobBench 和 LAB 上分别提高 3.3、5.5 和 3.0 个百分点，GLM-5 在 LAB 上提高 13.7 个百分点。因此，在这些设置下，引入更强的外部编辑模型并非取得收益的必要条件。实验仍然允许额外试跑，模型权重不变。若要判断改进者能否在下一代搜索中变得更强，还需要像 AIDE² 那样单独比较外层研究过程。</p>
+<h2 id="5-哪些组件确实在发挥作用">5. 哪些组件确实在发挥作用</h2>
+<p>正文表 3 在 k=1 下删除改进库，WorkBuddy 从 77.5 降到 74.4，JobBench 从 36.0 降到 34.2。把两个限定职责编辑器换成两个通用编辑器，保持候选数与 probe 预算相同，分数降到 74.6 和 32.3。去掉组合、直接选已有候选，则为 75.9 和 34.1。三个消融说明记忆、角色划分和组合都有贡献。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1356/468" loading="lazy" src="../figures/Harness2_table6_p23.png" alt="原表 6，PDF 第 23 页。在已改好 harness 中删组件再运行，skills 与 scripts 带来的收益很实在，但这不等于重新搜索后它们仍不可替代。" onclick="openLightbox(this.src, this.alt)"><figcaption>原表 6，PDF 第 23 页。在已改好 harness 中删组件再运行，skills 与 scripts 带来的收益很实在，但这不等于重新搜索后它们仍不可替代。</figcaption></figure>
+<p>附录把 k=5 得到的程序中部分组件直接拿掉，未重新优化。平均成绩从 80.8 降至无 skills 的 75.5、无 scripts 的 77.1、无 prompt 相关组的 79.3。Office 对 scripts 尤其敏感，83.4 降为 76.0。这些结果支持可执行工作流的重要性，也不能把差值简单相加当作相互独立的贡献。</p>
+<h2 id="6-评估边界与局限性">6. 评估边界与局限性</h2>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1356/1543" loading="lazy" src="../figures/Harness2_fig14_p26.png" alt="原图 14，PDF 第 26 页。九个回退案例分成误选、共享错误前提和其余执行评估问题，图中分数来自事后评估，运行时不可见。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 14，PDF 第 26 页。九个回退案例分成误选、共享错误前提和其余执行评估问题，图中分数来自事后评估，运行时不可见。</figcaption></figure>
+<p>盲选确实会犯大错。一个代码任务候选中有 95 分产物，选择器却挑了 55 分版本。法律任务中，选择器看重局部发现可核查，丢掉广泛覆盖，得分从 54 降至 26。另一类失败是编辑器共享错误前提，所有候选一起变差。多候选只有在错误具有一定独立性时才提供可靠保护。</p>
+<p>因此，“无标准答案改进”指在线修改不用标注验证反馈，离线论文评估仍需要 benchmark 评分来检验成果。对照执行可以显示行为改变，无法保证方向正确。库内经验也经同一系统选择和归纳，错误经验存在累积机会。</p>
+<p>此外，文中 leave-one-out 复用分析让单题访问其他题形成的库，包括后续任务经验，属于回顾性测试。它对经验的可迁移性有帮助，却不能直接当作顺序在线学习成绩。论文只在有限专业流、模型与 k 范围检验了递归，尚未建立长期流上的稳定改进界。</p>
+<h2 id="7-留给下一次改进的经验是否可靠">7. 留给下一次改进的经验是否可靠</h2>
+<p>我的判断是，Harness² 提供了一种可操作的“改进经验继承”接口。上题究竟如何诊断、改动有没有改变行为、哪些组件可以复用，都作为下一次改进的输入。这比只积累任务答案更接近学习如何改进自身，同时也允许脚本、工具和委派策略成为持久资产。</p>
+<p>最值得追问的是改进库变大后，每单位总成本产生有效改动的效率是否继续提高。库消融已经说明当前经验有价值，但不足以证明长期改进速度递增。可进一步对齐总预算、隔离任务时间顺序，比较不同库龄系统在全新领域中的诊断命中率、错误继承率和成本曲线，而无需预先把 harness 改进的潜力判定为浅层。</p>
+<details><summary>下一题究竟继承什么？</summary><p>每题都从共同执行 harness H0 开始，继承的是更新后的改进库及其经验。提议阶段按需取用组件并检查当前证据。阶段提示和模型权重保持固定，这和直接沿用上一题的定制程序有明确区别。</p></details>
+<details><summary>有对照 probe，为什么还会把 95 分的结果选成 55 分？</summary><p>系统没有运行时真分数，只能根据产物、材料和轨迹判断。可读性、局部核查或共同错误前提都可能误导选择。probe 提高证据量，但证据如何转化为可靠选择仍是瓶颈。</p></details>
+  </main>
+</div>
+
+<div id="lightbox" class="lightbox" onclick="closeLightbox()">
+  <img id="lightbox-img" src="" alt="">
+  <div id="lightbox-cap" class="lightbox-cap"></div>
+</div>
+<script>
+function openLightbox(src, alt) {
+  document.getElementById('lightbox-img').src = src;
+  document.getElementById('lightbox-cap').textContent = alt || '';
+  document.getElementById('lightbox').classList.add('open');
+}
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeLightbox();
+});
+</script>
+<script>
+const links=[...document.querySelectorAll('.toc-nav a')],parts=links.map(a=>document.getElementById(decodeURIComponent(a.hash.slice(1))));
+function mark(){let i=parts.reduce((n,x,j)=>x&&x.getBoundingClientRect().top<125?j:n,0);links.forEach((a,j)=>a.classList.toggle('seen',i===j))}
+addEventListener('scroll',mark,{passive:true});mark();
+let folded=[];addEventListener('beforeprint',()=>{folded=[...document.querySelectorAll('details:not([open])')];folded.forEach(d=>d.open=true)});addEventListener('afterprint',()=>folded.forEach(d=>d.open=false));
+</script></body>
+</html>

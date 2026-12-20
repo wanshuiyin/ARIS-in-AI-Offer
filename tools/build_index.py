@@ -84,6 +84,10 @@ EXTERNAL = [  # community-contributed, hosted elsewhere
 ]
 
 BLOGS = [
+    dict(cn="RSI 为什么应当被视作基础建设？", en="Why Treat RSI as Infrastructure?",
+         tags="递归自我改进 · Harness · AutoData · AutoTraining · AutoInfra · 24 页交互演示",
+         tags_en="Recursive self-improvement · Harness · AutoData · AutoTraining · AutoInfra · 24 interactive slides",
+         file="blogs/rsi_as_infrastructure.html", bilingual=True, notes="blogs/rsi/index.html"),
     dict(cn="NVIDIA Cosmos 3 — MoT 架构深度导读", en="NVIDIA Cosmos 3 — MoT Architecture Deep-Dive",
          tags="omnimodal world model · Mixture-of-Transformers · 138 页技术报告走读", tags_en="omnimodal world model · Mixture-of-Transformers · a walk through the 138-page report", file="blogs/cosmos3_mot_guide.html"),
     dict(cn="连续 DLM 综述 — 表征视角", en="A Survey on Continuous DLM — Representation Perspective",
@@ -121,10 +125,19 @@ def ext_card(x: dict) -> str:
             f'</article>')
 
 def blog_card(b: dict) -> str:
-    return (f'<article class="card" data-cat="blog" data-cn="{e(b["file"])}" data-en="{e(b["file"])}" data-text="{e((b["cn"]+" "+b["en"]+" "+b["tags"]).lower())}">'
-            f'<a class="title" href="{e(b["file"])}"><span class="t-cn">{e(b["cn"])}</span><span class="t-en">{e(b["en"])}</span></a>'
+    path = b["file"]
+    cn, en = (path + "?lang=zh", path + "?lang=en") if b.get("bilingual") else (path, path)
+    badge = ('<span class="b">中文 / EN</span>' if b.get("bilingual") else
+             '<span class="b"><span class="s-cn">中文长文</span><span class="s-en">Chinese long-form</span></span>')
+    if b.get("notes"):
+        badge += (f'<a class="b s-cn" href="{e(b["notes"])}?lang=zh">12 篇精读 ↗</a>'
+                  f'<a class="b s-en" href="{e(b["notes"])}?lang=en">12 reading notes ↗</a>')
+    search = " ".join((b["cn"], b["en"], b["tags"], b["tags_en"])).lower()
+    return (f'<article class="card" data-cat="blog" data-cn="{e(cn)}" data-en="{e(en)}" data-text="{e(search)}">'
+            f'<a class="title" href="{e(cn)}"><span class="t-cn">{e(b["cn"])}</span><span class="t-en">{e(b["en"])}</span></a>'
             f'<p class="tags"><span class="s-cn">{e(b["tags"])}</span><span class="s-en">{e(b["tags_en"])}</span></p>'
-            f'<div class="meta"><span class="b"><span class="s-cn">中文长文</span><span class="s-en">Chinese long-form</span></span></div></article>')
+            f'<div class="meta">{badge}</div></article>')
+
 
 def build() -> str:
     n = len(CATALOG)
@@ -141,8 +154,8 @@ def build() -> str:
             note = ('<p class="note"><span class="s-cn">第一方的 World Models 篇在前；具身题库由社区作者维护、外站托管，有帮助的话去源仓库点个 ⭐ 谢谢作者。</span>'
                     '<span class="s-en">The World Models sheet is first-party; the embodied Q&A bank is community-maintained and hosted elsewhere — star the source repo to thank the author.</span></p>')
         if cid == "blog":
-            note = ('<p class="note"><span class="s-cn">三篇中文长文：世界模型架构、连续扩散语言模型综述、扩散与表征学习。</span>'
-                    '<span class="s-en">Three Chinese long reads: a world-model architecture, a survey of continuous diffusion LMs, diffusion meets representation learning.</span></p>')
+            note = ('<p class="note"><span class="s-cn">RSI 组会分享支持中英切换，另有三篇中文长文讨论世界模型、连续扩散语言模型与表征学习。</span>'
+                    '<span class="s-en">Explore the bilingual RSI seminar and three Chinese articles on world models, continuous diffusion LMs, and representation learning.</span></p>')
         sections.append(f'<section class="cat" data-cat="{cid}"><h2 id="{cid}">{emoji} <span class="s-cn">{e(cn)}</span><span class="s-en">{e(en)}</span> <small>{len(items)}</small></h2>{note}<div class="grid">{"".join(items)}</div></section>')
     chips = "".join(f'<button class="chip" data-chip="{cid}">{emoji} <span class="s-cn">{e(cn)}</span><span class="s-en">{e(en)}</span></button>' for cid, cn, en, emoji in CATEGORIES)
     tpl = (ROOT / "tools" / "templates" / "index.html").read_text(encoding="utf-8")

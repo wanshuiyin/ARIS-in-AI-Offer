@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="paper-reading-source" content="AutoSFT_Reading_Note.md">
+<meta name="paper-reading-sha256" content="7216762143ce7fe34326ba95dd279a39abe16eed3ee9fc7fbeebe16a4d4dcd71">
+<meta name="paper-reading-generated-at" content="2026-12-20 04:20 UTC">
+<title>AutoSFT｜怎样让数据研究跳出反复调整配比</title>
+
+<style>
+  :root {
+    --bg: #f8f6f1;
+    --paper: #ffffff;
+    --ink: #1e242b;
+    --ink-soft: #4b5563;
+    --muted: #76818f;
+    --rule: #e6e1d6;
+    --accent: #1d4e89;
+    --accent-soft: #eef4fb;
+    --warm: #b45309;
+    --good: #166534;
+    --good-soft: #f0fdf4;
+    --warn: #9a3412;
+    --warn-soft: #fff7ed;
+    --bad: #991b1b;
+    --bad-soft: #fef2f2;
+    --code-bg: #f4f1ea;
+    --serif: "Source Serif 4", "Noto Serif SC", "Songti SC", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --mono: "JetBrains Mono", "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15.5px;
+    line-height: 1.78;
+    -webkit-font-smoothing: antialiased;
+  }
+  .layout {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 256px minmax(0, 1fr);
+    gap: 36px;
+    padding: 32px 28px 80px;
+    align-items: start;
+  }
+  .sidebar {
+    position: sticky;
+    top: 28px;
+    max-height: calc(100vh - 56px);
+    overflow-y: auto;
+    padding-right: 12px;
+    border-right: 1px solid var(--rule);
+  }
+  .toc-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 12px;
+  }
+  .toc-nav { display: flex; flex-direction: column; gap: 3px; }
+  .toc-nav a {
+    text-decoration: none;
+    color: var(--ink-soft);
+    font-size: 13px;
+    line-height: 1.45;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .toc-nav a:hover { background: var(--accent-soft); color: var(--accent); }
+  .toc-nav a.toc-h2 { font-weight: 600; color: var(--ink); margin-top: 5px; }
+  .toc-nav a.toc-h3 { padding-left: 18px; font-size: 12.5px; color: var(--muted); }
+  .main {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    padding: 40px 48px 54px;
+    box-shadow: 0 6px 28px rgba(24, 30, 38, 0.04);
+    min-width: 0;
+    overflow: hidden;
+  }
+  .eyebrow {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--warm);
+    margin: 0 0 8px;
+  }
+  h1.doc-title {
+    font-family: var(--serif);
+    font-size: 29px;
+    line-height: 1.32;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 0 0 14px;
+  }
+  .meta-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    font-size: 12px;
+    color: var(--muted);
+    padding-bottom: 18px;
+    border-bottom: 2px solid var(--accent);
+    margin-bottom: 22px;
+  }
+  .meta-bar code {
+    background: var(--code-bg);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-soft);
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--kpi-cols, 4), minmax(0, 1fr));
+    gap: 12px;
+    margin: 0 0 26px;
+  }
+  .kpi-card {
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 13px 15px;
+  }
+  .kpi-val {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1.15;
+  }
+  .kpi-lbl { font-size: 12.5px; font-weight: 600; color: var(--ink); margin-top: 4px; }
+  .kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  h2 {
+    font-family: var(--serif);
+    font-size: 21px;
+    color: var(--ink);
+    margin: 38px 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--rule);
+  }
+  h3 { font-size: 16.5px; font-weight: 700; color: var(--accent); margin: 26px 0 10px; }
+  p { margin: 0 0 14px; overflow-wrap: anywhere; }
+  ul, ol { margin: 0 0 16px; padding-left: 22px; }
+  li { margin-bottom: 6px; overflow-wrap: anywhere; }
+  strong { color: #11161c; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.87em;
+    background: var(--code-bg);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: #8c2f19;
+    overflow-wrap: anywhere;
+  }
+  pre {
+    background: var(--code-bg);
+    padding: 14px 16px;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+  pre code { background: transparent; padding: 0; color: var(--ink); }
+  .math-block { overflow-x: auto; margin: 16px 0; text-align: center; padding: 4px 0; }
+  hr { border: 0; border-top: 1px solid var(--rule); margin: 30px 0; }
+  .callout {
+    margin: 18px 0;
+    padding: 14px 18px;
+    border-radius: 8px;
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+    font-size: 14.8px;
+  }
+  .callout-title { font-weight: 700; font-size: 13.5px; color: var(--accent); margin-bottom: 6px; }
+  .callout-warn { border-left-color: var(--warm); background: var(--warn-soft); }
+  .callout-warn .callout-title { color: var(--warn); }
+  .callout-good { border-left-color: var(--good); background: var(--good-soft); }
+  .callout-good .callout-title { color: var(--good); }
+  .callout-bad { border-left-color: var(--bad); background: var(--bad-soft); }
+  .callout-bad .callout-title { color: var(--bad); }
+  .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+  img { max-width: 100%; height: auto; }
+  figure.paper-fig {
+    margin: 22px 0;
+    padding: 14px 16px 12px;
+    background: #fcfcfa;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    text-align: center;
+  }
+  figure.paper-fig img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 6px;
+    cursor: zoom-in;
+    transition: opacity 0.15s ease;
+  }
+  figure.paper-fig img:hover { opacity: 0.96; }
+  figure.paper-fig figcaption {
+    margin-top: 10px;
+    font-size: 12.8px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+  .table-wrap { width: 100%; overflow-x: auto; margin: 18px 0 24px; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.8px; line-height: 1.55; }
+  thead th {
+    background: #f4f1ea;
+    color: var(--ink);
+    font-weight: 700;
+    padding: 10px 11px;
+    border-top: 2px solid var(--ink);
+    border-bottom: 1.5px solid var(--ink-soft);
+    white-space: nowrap;
+  }
+  tbody td { padding: 9px 11px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  tbody tr:hover { background: #faf8f3; }
+  details {
+    margin: 12px 0;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--bg);
+    padding: 12px 16px;
+  }
+  details summary { cursor: pointer; font-weight: 700; color: var(--accent); list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::before { content: "▸ "; display: inline-block; }
+  details[open] summary::before { content: "▾ "; }
+  details p { margin-top: 10px; margin-bottom: 0; font-size: 14.5px; }
+  .lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 20, 26, 0.88);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 20px;
+    cursor: zoom-out;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img {
+    max-width: 94vw;
+    max-height: 82vh;
+    width: auto;
+    height: auto;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+  }
+  .lightbox-cap {
+    color: #e5e7eb;
+    font-size: 13px;
+    margin-top: 12px;
+    max-width: 820px;
+    text-align: center;
+  }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; padding: 16px 12px 56px; gap: 20px; }
+    .sidebar { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--rule); padding: 0 0 14px; }
+    .main { padding: 24px 18px 36px; border-radius: 10px; }
+    h1.doc-title { font-size: 22px; }
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    figure.paper-fig { padding: 10px; }
+  }
+
+:root{--bg:#f6f4ef;--ink:#1c292b;--ink-soft:#46575a;--accent:#12615b;--accent-soft:#eaf4f1;--rule:#dcded6;--muted:#5a696b}
+html{scroll-padding-top:20px;scroll-behavior:auto}body{font-size:16px;line-height:1.88}
+.main{border-radius:6px;box-shadow:none;padding-top:32px}
+.main .doc-title{font-size:clamp(25px,2.2vw,33px);line-height:1.42;letter-spacing:.002em;text-wrap:balance;overflow-wrap:anywhere}
+h2{font-size:23px;line-height:1.55;text-wrap:pretty}a{color:var(--accent);text-underline-offset:3px;overflow-wrap:anywhere}
+figure.paper-fig{background:white;padding:12px;border-radius:5px}figure.paper-fig figcaption{text-align:left;font-size:13px;line-height:1.65;padding:5px 4px 0}
+.toc-nav a{padding:7px 8px}.toc-nav a.seen{background:#deeae4;color:#144d44}.meta-bar{display:none}
+.eyebrow{text-transform:none;letter-spacing:.08em;font-size:12px;line-height:1.6}
+.callout{font-size:15.5px}.callout-title{font-size:14px}.kpi-card{border-radius:4px;border:0;border-top:2px solid #c1d2cc;background:#f6f8f6;overflow-wrap:anywhere}
+.kpi-grid{margin:18px 0 20px}.kpi-val{font-family:var(--sans);font-variant-numeric:tabular-nums;font-size:21px}
+table{min-width:480px}td{overflow-wrap:anywhere}.table-wrap{overscroll-behavior-inline:contain}
+.lightbox-cap{max-height:15vh;overflow:auto;flex-shrink:0}.lightbox.open img{flex-shrink:0;max-height:76vh}
+@media(max-width:960px){.layout{display:flex;flex-direction:column;padding:10px;gap:12px}.sidebar,.main{width:100%}.sidebar{padding:0 6px;border:none}.toc-label{display:none}.toc-nav{flex-direction:row;overflow-x:auto;scrollbar-width:thin;gap:6px}.toc-nav a.toc-h2,.toc-nav a.toc-h3{margin:0;white-space:nowrap;flex-shrink:0;background:#ebece4;font-size:12px}.toc-nav a.seen{background:#d9e8e2}.main{padding:21px 16px 32px}.main .doc-title{font-size:23px}.eyebrow{font-size:11px;letter-spacing:.025em}.kpi-grid{gap:6px}.kpi-val{font-size:17px}.kpi-card{padding:9px}.kpi-grid .kpi-card:nth-child(3):last-child{grid-column:1/-1}.kpi-sub{font-size:11px}.kpi-lbl{font-size:12px}figure.paper-fig{padding:6px}h2{font-size:20px}.callout{padding:12px}body{font-size:15.5px}}
+@media print{body{background:white}.layout{display:block;padding:0}.sidebar{display:none}.main{padding:0;border:0}figure,.callout,details,table{break-inside:avoid}h2,h3{break-after:avoid}details>*{display:block!important}}
+</style>
+<style>.backlinks{display:flex;gap:12px;margin:0 0 14px;font:600 13px/1.6 system-ui;color:#23655d}.backlinks a{color:inherit;text-decoration:none}.backlinks a:hover{text-decoration:underline}
+html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script></head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="toc-label">Contents · 目录</div>
+    <nav class="toc-nav">
+      <a class="toc-h2" href="#1-自动改数据为什么会退化成反复改配比">1. 自动改数据，为什么会退化成反复改配比</a>
+<a class="toc-h2" href="#2-真正被搜索的是一份训练配方">2. 真正被搜索的是一份训练配方</a>
+<a class="toc-h2" href="#3-分工怎样改变决策获得的证据">3. 分工怎样改变决策获得的证据</a>
+<a class="toc-h2" href="#4-从消融看究竟是哪一步带来变化">4. 从消融看，究竟是哪一步带来变化</a>
+<a class="toc-h2" href="#5-一个失败模式怎样变成一项可执行修订">5. 一个失败模式，怎样变成一项可执行修订</a>
+<a class="toc-h2" href="#6-新数据怎样生成筛选又何时失效">6. 新数据怎样生成、筛选，又何时失效</a>
+<a class="toc-h2" href="#7-成本评估边界与局限">7. 成本、评估边界与局限</a>
+<a class="toc-h2" href="#8-一次失败怎样指导下一轮造题">8. 一次失败怎样指导下一轮造题</a>
+    </nav>
+  </aside>
+  <main class="main"><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div>
+    <div class="eyebrow">RSI  /  精读  07    ·    Training · 后训练与评测</div>
+    <h1 class="doc-title">AutoSFT｜怎样让数据研究跳出反复调整配比</h1>
+    <div class="meta-bar">
+      <span>Source: <code>AutoSFT_Reading_Note.md</code></span>
+      <span>SHA256: <code>eb458b817edd</code></span>
+      <span>Rendered: 2026-12-20 04:20 UTC</span>
+      <span>点击任意原图可放大查看（Esc 关闭）</span>
+    </div>
+    <div class="kpi-grid" style="--kpi-cols:3"><div class="kpi-card"><div class="kpi-val">+6.50 pp</div><div class="kpi-lbl">分析子代理的 IFEval 增益</div><div class="kpi-sub">3M tokens · 同前 30 轮最佳值比较</div></div><div class="kpi-card"><div class="kpi-val">81.58%</div><div class="kpi-lbl">合成配置最佳 IFEval</div><div class="kpi-sub">100M tokens · avg@10</div></div><div class="kpi-card"><div class="kpi-val">0%</div><div class="kpi-lbl">音节奇偶能力通过率</div><div class="kpi-sub">三轮定向合成仍未改善</div></div></div>
+    <div class="callout callout-info"><div class="callout-title">一句话总结</div><p>AutoSFT 将执行、诊断和补数据拆成不同角色，在每轮从同一基座重训的条件下，验证了互补分析能拓宽实际采用的数据操作，合成数据还能修补一部分可学习的能力缺口。</p></div>
+<p>Bingxiang He、Pengqi Sun 等，清华大学、北京邮电大学、ModelBest 等 · <a href="https://arxiv.org/abs/2610.22194" target="_blank" rel="noopener noreferrer">论文原文</a> · <em>AutoSFT: An Agentic System for Automated Data Research in Supervised Fine-Tuning</em> · arXiv v1，2026-10-15，PDF 题头为次日。</p>
+<h2 id="1-自动改数据为什么会退化成反复改配比">1. 自动改数据，为什么会退化成反复改配比</h2>
+<p>设想让 agent 帮一个小模型提升指令遵循能力。它可以检查失败回答、删除坏样本、修改监督答案，也可以合成新指令。实际运行中，它却可能一直重复同一招，把某类指令的采样权重调高，再看总分是否上涨。</p>
+<p>论文先观察了一个 GPT-5.5 驱动的单 agent。受训模型为 Qwen3-1.7B-Base，初始池来自 argilla/ifeval-like-data。经修正的实验固定 SFT 算法、提供数据池、补充 IFBench、逐轮从基座重训，并返回逐例失败和训练曲线。每轮数据上限 10M tokens，训练三轮。agent 在 11.5 小时内提交 33 轮，32 轮完成评估，始终没有同时达到 IFEval 80 和 IFBench 50 的目标。</p>
+<p>最有信息量的观察是，全部操作都落在 mixture 家族。第 9 轮已达到这次搜索的最佳结果，之后 23 轮未再突破。轨迹里出现 22 种描述调整配比的表达，但没有实际修补样本或新增样本。语言上的丰富没有转化成干预方式的丰富。</p>
+<p>附录 A 的图 10 还记录了两次很有价值的重跑。第 15 轮恰好复现第 9 轮的配方，IFEval 和 IFBench 却分别低了 1.53、2.46 个百分点。第 24 轮明确要求逐行复用第 9 轮，执行后却少了 599 条、多了 698 条，行数由 34,184 变成 34,283。前一例提醒我们给结果留出波动空间，后一例说明仅凭研究日志里的意图，连训练输入是否相同都无法确认。</p>
+<p>另一个瓶颈来自上下文。258,400-token 窗口填到 94.7%，全程压缩十次。训练输出、重复读取研究记录、执行数据修改和评估输出占用大量空间。论文还单独检查了原始十小时预算设置，训练数据从峰值 264k 行缩到 69k 行。固定倒计时会诱导 agent 用更便宜的尝试换取更多轮次，因此作者改用分数目标观察数据研究。</p>
+<h2 id="2-真正被搜索的是一份训练配方">2. 真正被搜索的是一份训练配方</h2>
+<p>一份 recipe 指定哪些数据行进入训练、各行出现多频繁，以及内容与排列怎样改变。论文把可能的数据操作分为六类，但这些标签只用于运行后的归类，没有预先作为菜单发给 agent。不过附录 B 的图 12 已提示数据分析者检查指令、回答和元数据是否可以修复，表 3 也列出改写已有样本的工具。多角色分工和各角色拿到的方法提示一同变化，无法把效果全归给角色数量。</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">操作</th><th style="text-align:left">对训练样本做的具体改变</th></tr></thead><tbody><tr><td style="text-align:left">Mixture</td><td style="text-align:left">改类别或样本的采样比例</td></tr><tr><td style="text-align:left">Pruning</td><td style="text-align:left">删除错误、冗余或不合适的行</td></tr><tr><td style="text-align:left">Repair</td><td style="text-align:left">修订指令及其答案，让监督内容一致</td></tr><tr><td style="text-align:left">Resupervision</td><td style="text-align:left">保留指令，替换答案</td></tr><tr><td style="text-align:left">Synthesis</td><td style="text-align:left">为缺少的能力新增指令与答案</td></tr><tr><td style="text-align:left">Ordering</td><td style="text-align:left">改训练行的先后顺序</td></tr></tbody></table></div>
+<p>每轮都从同一 Qwen3-1.7B-Base 开始，固定训练器、三 epochs 和该组实验的数据 token 上限。跨轮保留的是数据池、recipe 和研究历史，模型权重不会沿轮次持续继承。这样，一轮分数变化较容易对应到本轮数据选择，避免把前几轮累计训练误算成本轮干预的收益。</p>
+<p>这个设计也限定了它的含义。AutoSFT 搜索更好的数据研究策略，论文没有演示同一个模型权重不断自我升级的长链。Ordering 虽然列在概念空间里，实际消融固定 shuffle seed，没有产生更改训练顺序的实例。</p>
+<h2 id="3-分工怎样改变决策获得的证据">3. 分工怎样改变决策获得的证据</h2>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1340/769" loading="lazy" src="../figures/AutoSFT_fig1.png" alt="原图 1，PDF 第 2 页。沿配方、执行产物、分析建议与新样本的流向阅读，注意只有 meta agent 决定下一轮实际训练内容。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 1，PDF 第 2 页。沿配方、执行产物、分析建议与新样本的流向阅读，注意只有 meta agent 决定下一轮实际训练内容。</figcaption></figure>
+<p>Meta agent 负责最终配方，executor 负责提交训练、转换 checkpoint、评估和收集文件。executor 返回产物路径与简短回执，原始日志留在自己的上下文。它承担运行生命周期，评估模型和 benchmark 由合同固定。</p>
+<p>四个 analysis subagents 分别从训练数据、失败案例、学习动态和研究历史出发，每个交付一条可执行修改及支持证据。它们的建议格式相同，差别来自起始证据。比如数据分析可能发现模板高度重复，失败分析可能发现某种约束总被漏掉，历史分析则可阻止再次尝试已经失败的配方。Meta agent 综合这些建议，并没有把四份建议机械拼接。</p>
+<p>Synthesis subagent 专门处理现有池供应不足的能力，每轮检查是否需要新增样本。生成后入池仍不保证进入本轮训练，采样决定归 meta agent。按论文表 5，研究 agent 使用 Codex 下的 GPT-5.5、medium reasoning effort，批量生成与审阅后端为 DeepSeek V4 Flash。监督者与受训模型是不同系统。</p>
+<h2 id="4-从消融看究竟是哪一步带来变化">4. 从消融看，究竟是哪一步带来变化</h2>
+<p>作者按顺序添加组件，每个小比较内部固定条件，但各比较的数据预算不同。executor 实验对比相同 11.5 小时时点，上下文压缩从十次降到五次，meta agent 的 shell commands 占比从 58% 降到 29%。这是上下文组织指标，不能直接换算成训练分数增益。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1340/526" loading="lazy" src="../figures/AutoSFT_fig8.png" alt="原图 8，PDF 第 9 页。左侧同时看同轮数和各自完整搜索的最佳值，右侧看操作分布，repair 与 resupervision 合计 55%。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 8，PDF 第 9 页。左侧同时看同轮数和各自完整搜索的最佳值，右侧看操作分布，repair 与 resupervision 合计 55%。</figcaption></figure>
+<p>Analysis 消融每轮只用 3M tokens，IFEval 用 avg@10。相同时间预算下，基础配置完成 50 轮，分析配置完成 30 轮。后者第 6 轮达到 63.33，已超过基础配置全部 50 轮的最佳 62.35，第 30 轮达到 67.10。</p>
+<p>因此图 8 中的 +6.50 个百分点，比较的是同样前 30 轮的最佳值 67.10 与 60.60。如果允许基础配置用满 50 轮，差距为 +4.75。多 agent 有额外耗时，两个口径都应保留。操作分布也发生变化，分析配置开始 pruning、repair 和 resupervision，基础配置一直只调 mixture。两组都没新增样本，合成数据的贡献在另一组实验中检验。这里比较的是各自一条完整的搜索轨迹。从同一基座反复训练可以控制起点，不能消除搜索过程本身的随机性。</p>
+<p>论文附表 4 进一步显示，以验证结果筛样本的 24 次使用里有 10 次刷新该次运行的最佳值，修订指令与答案的 14 次使用里有 6 次刷新。单独替换答案只出现 3 次，均未刷新最佳值。把它同修订合并统计的 55% 描述的是使用频率。它们是历史关联统计，各种操作可能同时发生，不能据此给每个算子单独估计因果效应。</p>
+<h2 id="5-一个失败模式怎样变成一项可执行修订">5. 一个失败模式，怎样变成一项可执行修订</h2>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1340/433" loading="lazy" src="../figures/AutoSFT_fig14.png" alt="原图 14，PDF 第 24 页。两列都处理重复指令的错误，左侧改监督的多样性，右侧扩充同模板样本，数值为逐 instruction 的严格重复指标。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 14，PDF 第 24 页。两列都处理重复指令的错误，左侧改监督的多样性，右侧扩充同模板样本，数值为逐 instruction 的严格重复指标。</figcaption></figure>
+<p>分析配置从失败案例追到 792 条共享模板的样本。R11–R13 的替代尝试未超过 R10，随后它保留 R10 的 88.46% tokens，用 2,752 条覆盖不同提示措辞与顺序的样本替换其余部分。原图中的 16 个 cells 指这次修订覆盖的不同条件组合。严格重复分数从 39.02 到 73.78，提高 34.76 个百分点。</p>
+<p>基础配置则把同模板可用样本从 500 条扩大到全部 974 条，严格重复从 23.78 到 25.00。这个例子揭示了一个可迁移的诊断问题，样本数量不足和监督表达过窄需要不同处理。增加同模板曝光，未必能让模型学会约束在不同语言位置的表达。</p>
+<p>这里两列对应不同运行、不同起始轮，34.76 与 1.22 不能当成严格配对的单一算子收益。它们帮助理解 agent 实际想了什么、改了什么，核心比较证据仍是上一节的受控消融。</p>
+<h2 id="6-新数据怎样生成筛选又何时失效">6. 新数据怎样生成、筛选，又何时失效</h2>
+<p>生成目标从失败行为和能力缺口提炼，例如同时要求原样重复指令与不使用逗号。worker 先构造 acceptance criteria 和 verifier，设计提示与少样本示例，调用模型超量生成，删除未通过候选，再根据失败改提示。任务要求至少完成一轮生成、验证、审阅和修订。</p>
+<p>可程序检查的约束完整经过 verifier，最终候选还接受语义审阅与未参与生成的只读子代理抽查，并在交付前与评估集做 n-gram overlap 检查。新增行必须来自模型 API，禁止用脚本拼一个仅满足格式验证器的答案。这些机制针对监督质量和直接文字重合，无法保证自动构造的 verifier 总是正确，也没有消除按 benchmark 能力反复定向优化的适应性。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1340/502" loading="lazy" src="../figures/AutoSFT_fig9.png" alt="原图 9，PDF 第 10 页。左两栏是 100M-token 预算下的合成消融，右栏是代码迁移实验，三栏不能与 3M-token 的分析消融直接相加。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 9，PDF 第 10 页。左两栏是 100M-token 预算下的合成消融，右栏是代码迁移实验，三栏不能与 3M-token 的分析消融直接相加。</figcaption></figure>
+<p>合成消融将每轮上限扩大到 100M tokens，包含新生成数据，仍从基座训练三 epochs。最好 IFEval 从 78.15 到 81.58，IFBench 从 49.02 到 51.95，分别增加 3.43 和 2.93 个百分点。这里 avg@10 是同一 checkpoint 随机评估十次的平均，绝非十次独立研究运行。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1340/549" loading="lazy" src="../figures/AutoSFT_fig15.png" alt="原图 15，PDF 第 24 页。折线为整题严格通过率，柱子为本轮合成行数，左右两能力展示新增监督的成功与失败。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 15，PDF 第 24 页。折线为整题严格通过率，柱子为本轮合成行数，左右两能力展示新增监督的成功与失败。</figcaption></figure>
+<p>图 15 中，repeat_prompt 前八轮约 40%，R9 的批次伴随分数升到 75.61%。odd_even_syllables 在三轮得到定向合成，分数仍一直为零。论文由此提出供应不足与当前模型学不会的区别。后者只能作为这套模型与训练条件下的观察，不能推成该能力原则上无法学习。附录 C.2 还报告部分目标能力出现回落，多数只覆盖少量题目。</p>
+<p>代码实验使用 742,842 对 Python 指令与代码，benchmark 为 MBPP+，每轮 100M tokens、avg@3。64 小时内，Base 和 Base + Analysis 各完成 15 轮，加入合成只完成 6 轮。按图 9 读数，分析达到 64.81%，合成达到 65.78%，基础配置最高约 61.11%。合成在较少轮次达到更高结果，额外耗时也相当明显，不能仅按轮数宣称更便宜。</p>
+<h2 id="7-成本评估边界与局限">7. 成本、评估边界与局限</h2>
+<p>论文给出最大预算合成实验的成本估计。按作者最终折算，一次 20 轮研究约耗 130 GPU 小时，API 约 1,900 美元。附录将每轮训练写成在 8 张 H800 上用 0.8 GPU 小时，但只有把 0.8 理解为每卡用时，再加每轮单卡评估 0.15 小时，才得到约 131 GPU 小时。这里保留作者的总量估计。研究 agent 与生成后端合计每轮约 2.6×10⁸ tokens，包含输入、输出和 reasoning，API 约 95 美元。这是特定后端价格与活动量下的估计，研究 API tokens 也不是训练 recipe 的 100M tokens。</p>
+<p>这些结果集中于一个基座、一个尺寸，每配置只有一次搜索。checkpoint 重复评估减小解码噪声，却没有估计独立搜索之间的方差。最佳轮次经过反复反馈挑选，读者还需关注另一个完全未用于决策的测试集上能否维持收益。正文展示的关键消融不足以独立建立这一更强结论。</p>
+<p>此外，+6.5 与 +3.4 来自不同预算、不同对照的实验，不能相加成统一系统相对同一 baseline 的提升。代码迁移证明路线能在另一个领域工作，覆盖范围还很窄。六类动作也没有全部被实际用到，ordering 受固定设置限制。</p>
+<h2 id="8-一次失败怎样指导下一轮造题">8. 一次失败怎样指导下一轮造题</h2>
+<p><strong>我的解读</strong>　这项工作最有价值的反馈对象是数据干预空间。只盯总分，agent 容易在自己刚成功的动作周围局部搜索。把失败样例、数据内容、训练曲线和历史分开阅读，可以让同一观测产生几种不同的可检验解释，再由 meta agent 决定投入哪一项。</p>
+<p>对造题与训练管线，这意味着应该保存从缺陷到修改再到模型结果的连接。若训练题全是同一种模板，先区分缺口来自监督数量、题型覆盖、答案质量还是约束难度，再决定补题、rewrite 或删题。AutoSFT 实际做了样本生成与修订，训练和评估也真实运行。如果把方法迁移到长程工具任务，还要验证如何采集交互轨迹、从中选出可靠步骤，以及改写后的轨迹能否重放。本文的 SFT 分数没有覆盖这些问题。</p>
+<p><strong>关于递归的判断</strong>　论文尚未让改进后的 Qwen 接任研究 agent，也没有检验它是否能设计下一代更强的 AutoSFT。它提供的是 RSI 所需的一个实用模块，可靠地产生更好的监督数据配方。让改进模型接回研究角色，并测量后续研究质量，才会形成更完整的递归链。</p>
+<details><summary>为什么每轮从基座重训，仍然称得上自改进研究？</summary><p>被改进的对象可以是数据配方和研究策略，权重无需跨轮累积。这个设定有利于比较配方，但它与同一个模型持续继承训练状态不同，也尚未证明受训模型改善了下一轮的研究能力。</p></details>
+<details><summary>看见某能力一直为零，是否应该继续多造数据？</summary><p>论文没有支持这个规则。音节奇偶约束反复补样本仍为零，提示应重新检查监督与验证器、模型容量以及学习目标是否匹配。继续合成只是可选假设，需要新的证据来证明值得投入。</p></details>
+  </main>
+</div>
+
+<div id="lightbox" class="lightbox" onclick="closeLightbox()">
+  <img id="lightbox-img" src="" alt="">
+  <div id="lightbox-cap" class="lightbox-cap"></div>
+</div>
+<script>
+function openLightbox(src, alt) {
+  document.getElementById('lightbox-img').src = src;
+  document.getElementById('lightbox-cap').textContent = alt || '';
+  document.getElementById('lightbox').classList.add('open');
+}
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeLightbox();
+});
+</script>
+<script>
+const links=[...document.querySelectorAll('.toc-nav a')],parts=links.map(a=>document.getElementById(decodeURIComponent(a.hash.slice(1))));
+function mark(){let i=parts.reduce((n,x,j)=>x&&x.getBoundingClientRect().top<125?j:n,0);links.forEach((a,j)=>a.classList.toggle('seen',i===j))}
+addEventListener('scroll',mark,{passive:true});mark();
+let folded=[];addEventListener('beforeprint',()=>{folded=[...document.querySelectorAll('details:not([open])')];folded.forEach(d=>d.open=true)});addEventListener('afterprint',()=>folded.forEach(d=>d.open=false));
+</script></body>
+</html>

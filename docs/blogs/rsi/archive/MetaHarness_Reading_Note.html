@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="paper-reading-source" content="MetaHarness_Reading_Note.md">
+<meta name="paper-reading-sha256" content="bb4443f89f2cd293f48bfb0358f901bedd3237f15a13fe9667d9594d41a2809a">
+<meta name="paper-reading-generated-at" content="2026-12-20 03:55 UTC">
+<title>Meta-Harness｜完整实验档案怎样变成更好的 Agent 运行程序</title>
+
+<style>
+  :root {
+    --bg: #f8f6f1;
+    --paper: #ffffff;
+    --ink: #1e242b;
+    --ink-soft: #4b5563;
+    --muted: #76818f;
+    --rule: #e6e1d6;
+    --accent: #1d4e89;
+    --accent-soft: #eef4fb;
+    --warm: #b45309;
+    --good: #166534;
+    --good-soft: #f0fdf4;
+    --warn: #9a3412;
+    --warn-soft: #fff7ed;
+    --bad: #991b1b;
+    --bad-soft: #fef2f2;
+    --code-bg: #f4f1ea;
+    --serif: "Source Serif 4", "Noto Serif SC", "Songti SC", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --mono: "JetBrains Mono", "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15.5px;
+    line-height: 1.78;
+    -webkit-font-smoothing: antialiased;
+  }
+  .layout {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 256px minmax(0, 1fr);
+    gap: 36px;
+    padding: 32px 28px 80px;
+    align-items: start;
+  }
+  .sidebar {
+    position: sticky;
+    top: 28px;
+    max-height: calc(100vh - 56px);
+    overflow-y: auto;
+    padding-right: 12px;
+    border-right: 1px solid var(--rule);
+  }
+  .toc-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 12px;
+  }
+  .toc-nav { display: flex; flex-direction: column; gap: 3px; }
+  .toc-nav a {
+    text-decoration: none;
+    color: var(--ink-soft);
+    font-size: 13px;
+    line-height: 1.45;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .toc-nav a:hover { background: var(--accent-soft); color: var(--accent); }
+  .toc-nav a.toc-h2 { font-weight: 600; color: var(--ink); margin-top: 5px; }
+  .toc-nav a.toc-h3 { padding-left: 18px; font-size: 12.5px; color: var(--muted); }
+  .main {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    padding: 40px 48px 54px;
+    box-shadow: 0 6px 28px rgba(24, 30, 38, 0.04);
+    min-width: 0;
+    overflow: hidden;
+  }
+  .eyebrow {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--warm);
+    margin: 0 0 8px;
+  }
+  h1.doc-title {
+    font-family: var(--serif);
+    font-size: 29px;
+    line-height: 1.32;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 0 0 14px;
+  }
+  .meta-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    font-size: 12px;
+    color: var(--muted);
+    padding-bottom: 18px;
+    border-bottom: 2px solid var(--accent);
+    margin-bottom: 22px;
+  }
+  .meta-bar code {
+    background: var(--code-bg);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-soft);
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--kpi-cols, 4), minmax(0, 1fr));
+    gap: 12px;
+    margin: 0 0 26px;
+  }
+  .kpi-card {
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 13px 15px;
+  }
+  .kpi-val {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1.15;
+  }
+  .kpi-lbl { font-size: 12.5px; font-weight: 600; color: var(--ink); margin-top: 4px; }
+  .kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  h2 {
+    font-family: var(--serif);
+    font-size: 21px;
+    color: var(--ink);
+    margin: 38px 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--rule);
+  }
+  h3 { font-size: 16.5px; font-weight: 700; color: var(--accent); margin: 26px 0 10px; }
+  p { margin: 0 0 14px; overflow-wrap: anywhere; }
+  ul, ol { margin: 0 0 16px; padding-left: 22px; }
+  li { margin-bottom: 6px; overflow-wrap: anywhere; }
+  strong { color: #11161c; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.87em;
+    background: var(--code-bg);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: #8c2f19;
+    overflow-wrap: anywhere;
+  }
+  pre {
+    background: var(--code-bg);
+    padding: 14px 16px;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+  pre code { background: transparent; padding: 0; color: var(--ink); }
+  .math-block { overflow-x: auto; margin: 16px 0; text-align: center; padding: 4px 0; }
+  hr { border: 0; border-top: 1px solid var(--rule); margin: 30px 0; }
+  .callout {
+    margin: 18px 0;
+    padding: 14px 18px;
+    border-radius: 8px;
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+    font-size: 14.8px;
+  }
+  .callout-title { font-weight: 700; font-size: 13.5px; color: var(--accent); margin-bottom: 6px; }
+  .callout-warn { border-left-color: var(--warm); background: var(--warn-soft); }
+  .callout-warn .callout-title { color: var(--warn); }
+  .callout-good { border-left-color: var(--good); background: var(--good-soft); }
+  .callout-good .callout-title { color: var(--good); }
+  .callout-bad { border-left-color: var(--bad); background: var(--bad-soft); }
+  .callout-bad .callout-title { color: var(--bad); }
+  .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+  img { max-width: 100%; height: auto; }
+  figure.paper-fig {
+    margin: 22px 0;
+    padding: 14px 16px 12px;
+    background: #fcfcfa;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    text-align: center;
+  }
+  figure.paper-fig img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 6px;
+    cursor: zoom-in;
+    transition: opacity 0.15s ease;
+  }
+  figure.paper-fig img:hover { opacity: 0.96; }
+  figure.paper-fig figcaption {
+    margin-top: 10px;
+    font-size: 12.8px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+  .table-wrap { width: 100%; overflow-x: auto; margin: 18px 0 24px; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.8px; line-height: 1.55; }
+  thead th {
+    background: #f4f1ea;
+    color: var(--ink);
+    font-weight: 700;
+    padding: 10px 11px;
+    border-top: 2px solid var(--ink);
+    border-bottom: 1.5px solid var(--ink-soft);
+    white-space: nowrap;
+  }
+  tbody td { padding: 9px 11px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  tbody tr:hover { background: #faf8f3; }
+  details {
+    margin: 12px 0;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--bg);
+    padding: 12px 16px;
+  }
+  details summary { cursor: pointer; font-weight: 700; color: var(--accent); list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::before { content: "▸ "; display: inline-block; }
+  details[open] summary::before { content: "▾ "; }
+  details p { margin-top: 10px; margin-bottom: 0; font-size: 14.5px; }
+  .lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 20, 26, 0.88);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 20px;
+    cursor: zoom-out;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img {
+    max-width: 94vw;
+    max-height: 82vh;
+    width: auto;
+    height: auto;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+  }
+  .lightbox-cap {
+    color: #e5e7eb;
+    font-size: 13px;
+    margin-top: 12px;
+    max-width: 820px;
+    text-align: center;
+  }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; padding: 16px 12px 56px; gap: 20px; }
+    .sidebar { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--rule); padding: 0 0 14px; }
+    .main { padding: 24px 18px 36px; border-radius: 10px; }
+    h1.doc-title { font-size: 22px; }
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    figure.paper-fig { padding: 10px; }
+  }
+
+:root{--bg:#f6f4ef;--ink:#1c292b;--ink-soft:#46575a;--accent:#12615b;--accent-soft:#eaf4f1;--rule:#dcded6;--muted:#5a696b}
+html{scroll-padding-top:20px;scroll-behavior:auto}body{font-size:16px;line-height:1.88}
+.main{border-radius:6px;box-shadow:none;padding-top:32px}
+.main .doc-title{font-size:clamp(25px,2.2vw,33px);line-height:1.42;letter-spacing:.002em;text-wrap:balance;overflow-wrap:anywhere}
+h2{font-size:23px;line-height:1.55;text-wrap:pretty}a{color:var(--accent);text-underline-offset:3px;overflow-wrap:anywhere}
+figure.paper-fig{background:white;padding:12px;border-radius:5px}figure.paper-fig figcaption{text-align:left;font-size:13px;line-height:1.65;padding:5px 4px 0}
+.toc-nav a{padding:7px 8px}.toc-nav a.seen{background:#deeae4;color:#144d44}.meta-bar{display:none}
+.eyebrow{text-transform:none;letter-spacing:.08em;font-size:12px;line-height:1.6}
+.callout{font-size:15.5px}.callout-title{font-size:14px}.kpi-card{border-radius:4px;border:0;border-top:2px solid #c1d2cc;background:#f6f8f6;overflow-wrap:anywhere}
+.kpi-grid{margin:18px 0 20px}.kpi-val{font-family:var(--sans);font-variant-numeric:tabular-nums;font-size:21px}
+table{min-width:480px}td{overflow-wrap:anywhere}.table-wrap{overscroll-behavior-inline:contain}
+.lightbox-cap{max-height:15vh;overflow:auto;flex-shrink:0}.lightbox.open img{flex-shrink:0;max-height:76vh}
+@media(max-width:960px){.layout{display:flex;flex-direction:column;padding:10px;gap:12px}.sidebar,.main{width:100%}.sidebar{padding:0 6px;border:none}.toc-label{display:none}.toc-nav{flex-direction:row;overflow-x:auto;scrollbar-width:thin;gap:6px}.toc-nav a.toc-h2,.toc-nav a.toc-h3{margin:0;white-space:nowrap;flex-shrink:0;background:#ebece4;font-size:12px}.toc-nav a.seen{background:#d9e8e2}.main{padding:21px 16px 32px}.main .doc-title{font-size:23px}.eyebrow{font-size:11px;letter-spacing:.025em}.kpi-grid{gap:6px}.kpi-val{font-size:17px}.kpi-card{padding:9px}.kpi-grid .kpi-card:nth-child(3):last-child{grid-column:1/-1}.kpi-sub{font-size:11px}.kpi-lbl{font-size:12px}figure.paper-fig{padding:6px}h2{font-size:20px}.callout{padding:12px}body{font-size:15.5px}}
+@media print{body{background:white}.layout{display:block;padding:0}.sidebar{display:none}.main{padding:0;border:0}figure,.callout,details,table{break-inside:avoid}h2,h3{break-after:avoid}details>*{display:block!important}}
+</style>
+<style>.backlinks{display:flex;gap:12px;margin:0 0 14px;font:600 13px/1.6 system-ui;color:#23655d}.backlinks a{color:inherit;text-decoration:none}.backlinks a:hover{text-decoration:underline}
+html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script></head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="toc-label">Contents · 目录</div>
+    <nav class="toc-nav">
+      <a class="toc-h2" href="#1-为什么一个最终分数不足以指导修改">1. 为什么一个最终分数不足以指导修改</a>
+<a class="toc-h2" href="#2-外循环很小诊断和修改的自由度很大">2. 外循环很小，诊断和修改的自由度很大</a>
+<a class="toc-h2" href="#3-搜出来的算法具体长什么样">3. 搜出来的算法具体长什么样</a>
+<a class="toc-h2" href="#4-三类实验支持了什么">4. 三类实验支持了什么</a>
+<a class="toc-h2" href="#5-原始轨迹的消融和更快的计量单位">5. 原始轨迹的消融，和“更快”的计量单位</a>
+<a class="toc-h2" href="#6-评估边界与局限性">6. 评估边界与局限性</a>
+<a class="toc-h2" href="#7-放进-rsi-讨论最值得带走的是什么">7. 放进 RSI 讨论，最值得带走的是什么</a>
+    </nav>
+  </aside>
+  <main class="main"><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div>
+    <div class="eyebrow">RSI  /  精读  01    ·    Harness · 运行程序</div>
+    <h1 class="doc-title">Meta-Harness｜完整实验档案怎样变成更好的 Agent 运行程序</h1>
+    <div class="meta-bar">
+      <span>Source: <code>MetaHarness_Reading_Note.md</code></span>
+      <span>SHA256: <code>76fd14c090d6</code></span>
+      <span>Rendered: 2026-12-20 03:55 UTC</span>
+      <span>点击任意原图可放大查看（Esc 关闭）</span>
+    </div>
+    <div class="kpi-grid" style="--kpi-cols:2"><div class="kpi-card"><div class="kpi-val">+7.7 点</div><div class="kpi-lbl">在线分类测试准确率</div><div class="kpi-sub">48.6% vs ACE 40.9%</div></div><div class="kpi-card"><div class="kpi-val">+4.7 点</div><div class="kpi-lbl">数学检索平均增益</div><div class="kpi-sub">200 题、五模型 · 相对无检索</div></div></div>
+    <div class="callout callout-info"><div class="callout-title">一句话总结</div><p>Meta-Harness 把历代 harness 源码、分数和逐步执行轨迹留在文件系统里，让 coding agent 自己查证失败原因、改写运行程序，再通过任务评估筛选，展示了可迁移的 harness 自动工程能力。</p></div>
+<p><em>Meta-Harness: End-to-End Optimization of Model Harnesses</em> · Yoonho Lee、Roshen Nair 等，Stanford、MIT、KRAFTON · <a href="https://arxiv.org/abs/2603.28052" target="_blank" rel="noopener noreferrer">论文原文</a> · 阅读版本 arXiv:2603.28052v1，2026-03-30。以下页码均为 PDF 页码。</p>
+<h2 id="1-为什么一个最终分数不足以指导修改">1. 为什么一个最终分数不足以指导修改</h2>
+<p>同一个模型能否完成任务，取决于外围程序把什么放入上下文、何时检索、如何保存状态、怎样调用工具。论文把这套有状态程序称为 harness。优化对象可以是检索算法、记忆更新和控制流，远超过一段固定 prompt。</p>
+<p>设想一个分类器把病症判成流感。只拿到“准确率下降两点”，改写者难以知道问题发生在检索、标签解释还是输出解析。保存完整轨迹后，它能看到候选检索到了什么、错误标签如何进入上下文，再决定下一次改哪里。Meta-Harness 的出发点，是保留这种跨步骤的诊断关系。</p>
+<p>这里的“完整”描述可访问的历史。一次评估最多可能产生约一千万 tokens 的诊断材料，提议者按需用 grep、cat 等工具读取，无须一次塞进上下文。TerminalBench 搜索中，每轮读取文件数量的中位数是 82，并会跨多个旧候选查阅。</p>
+<h2 id="2-外循环很小诊断和修改的自由度很大">2. 外循环很小，诊断和修改的自由度很大</h2>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1275/561" loading="lazy" src="../figures/MetaHarness_table2_p2.png" alt="原图 2，PDF 第 2 页。候选代码、执行轨迹和分数都回到文件系统，下一轮提议者选择读取哪些经验。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 2，PDF 第 2 页。候选代码、执行轨迹和分数都回到文件系统，下一轮提议者选择读取哪些经验。</figcaption></figure>
+<p>一轮搜索先查历史，再生成一个或多个单文件 Python harness，通过接口检查后，在 search set 上执行，最后把源码和日志存入新目录。系统维护已评估候选及 Pareto frontier，允许在准确率和上下文成本之间保留多个好方案。它没有强制父代选择规则，提议者可以从任意历史候选出发，合并不同分支的结构。</p>
+<p>实验的 proposer 使用 Claude Code 与 Opus-4.6，分类实验明确采用 max reasoning。底层执行模型固定，代码通常包含 100 至 1000 行。人提供任务、可编辑接口、评分方式和最小领域 skill，提议者决定该看什么、诊断什么、采用小修还是重写。</p>
+<p>可以继承的是候选程序及其经验档案，找到的程序还可部署到新任务或新模型。外层优化算法本身没有被自动替换，模型权重也保持冻结。因而本篇证明的是利用历史提高 harness 搜索质量，尚未直接证明自改进者会一代比一代更善于改进。</p>
+<h2 id="3-搜出来的算法具体长什么样">3. 搜出来的算法具体长什么样</h2>
+<p>分类实验发现两类有解释力的策略。较省上下文的 Draft Verification 先检索 5 个相似标注样例给出初判，再按这个初判分别找 5 个支持例和 5 个不同标签的挑战例，第二次调用决定保留还是修改。举例说，初判“流感”以后，第二轮会主动寻找症状相似但属于其他疾病的样例，迫使分类器处理局部决策边界。</p>
+<p>正文采用的高准确率策略则构造单次较大的输入。它先列合法标签，再给每个标签一个与查询相关的覆盖样例，最后摆出相似输入、不同标签的对比样例。两者都调用同一底层模型，但记忆访问方式明显不同。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1275/847" loading="lazy" src="../figures/MetaHarness_fig8_p21.png" alt="原图 8，PDF 第 21 页。数学检索器先按词法线索分四路，各路改变候选数、去重与重排方式，最后只使用被选中一路的材料。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 8，PDF 第 21 页。数学检索器先按词法线索分四路，各路改变候选数、去重与重排方式，最后只使用被选中一路的材料。</figcaption></figure>
+<p>数学任务发现的是四路 BM25 检索程序。组合题取 20 个候选、去重到 8 个、重排后留 3 个。几何题取一个固定的高难参考与两个原始邻居。数论和默认路线使用各自重排与数量规则。路由条件、难度权重和示例数由搜索选择，底层沿用词法检索栈。它展现了可继承的领域算法，也提醒我们，改进可能来自具体领域结构，不能仅靠“多看日志”概括全部收益。</p>
+<h2 id="4-三类实验支持了什么">4. 三类实验支持了什么</h2>
+<p>在线分类使用 GPT-OSS-120B，覆盖专利反应、症状分类、法律罪名三个数据集。20 轮、每轮两个候选产生 40 份 harness。选中程序测试准确率 48.6%，ACE 为 40.9%，提高 7.7 个百分点。额外上下文从 50.8K 降为 11.4K，约少 4.5 倍。这是输入上下文节省，不能直接换算成整个搜索过程便宜 4.5 倍。九个未见数据集的平均准确率为 73.1%，ACE 为 70.2%。</p>
+<p>数学检索搜索使用 250 题、40 轮，生成 109 个候选，在 GPT-OSS-20B 上选定一个程序。最终 200 道未见 IMO 级题，每题采样三次，报告平均 pass@1。五个模型平均准确率由无检索的 34.1% 升至 38.8%，增加 4.7 个百分点，相对 BM25 的 37.5% 增加 1.3 点。五模型都优于无检索，但其中 GPT-OSS-20B 已参与搜索，其余四个模型才是未见执行模型，阅读时应保留这层区分。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1275/1034" loading="lazy" src="../figures/MetaHarness_fig9_p22.png" alt="原图 9，PDF 第 22 页。红色环境快照是新增模块，绿色工具调用、输出上限与完成检查继承自 Terminus-KIRA。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 9，PDF 第 22 页。红色环境快照是新增模块，绿色工具调用、输出上限与完成检查继承自 Terminus-KIRA。</figcaption></figure>
+<p>TerminalBench-2 上选中的关键修改相当具体。启动 Agent 前收集目录、语言版本、包管理器和内存，注入第一轮 prompt，避免反复摸索环境。最终在 Opus 4.6 上为 76.4%，Terminus-KIRA 为 74.7%，在 Haiku 4.5 上为 37.6%，高于其 35.5% 的最佳报告对照 Goose。排行榜其他行来自报告成绩，不能把整张表理解为同一团队、同一时刻重新运行的严格控制实验。</p>
+<h2 id="5-原始轨迹的消融和更快的计量单位">5. 原始轨迹的消融，和“更快”的计量单位</h2>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1275/330" loading="lazy" src="../figures/MetaHarness_table3_p7.png" alt="原表 3，PDF 第 7 页。完整轨迹接口在搜索集上优于仅分数与摘要接口。这里的 56.7 属于候选搜索结果，不能替代测试集 48.6。" onclick="openLightbox(this.src, this.alt)"><figcaption>原表 3，PDF 第 7 页。完整轨迹接口在搜索集上优于仅分数与摘要接口。这里的 56.7 属于候选搜索结果，不能替代测试集 48.6。</figcaption></figure>
+<p>在在线分类的接口消融里，仅分数加代码的候选中位准确率 34.6%，加摘要为 34.9%，完整轨迹接口为 50.0%。最佳值分别为 41.3%、38.7%、56.7%。这给出了全文最直接的机制证据，压缩摘要未能保留原始执行中用于诊断的信号。</p>
+<p>比较不同优化器时，论文统一 proposer 配置并按 harness 评估次数对齐预算，Meta-Harness 用少量评估就达到对照最终水平。文中有“4 次追平 60 次”和“约 10 倍更少评估”的不同表述，适合理解为特定搜索曲线上的样本效率优势，不能据此推出统一 10 倍墙钟加速。提议者读更多档案也有 tokens 与延迟成本。对使用者而言，应分别记录候选评估、提议推理和部署运行三笔成本。</p>
+<h2 id="6-评估边界与局限性">6. 评估边界与局限性</h2>
+<p>最需要强调的是 TerminalBench 搜索和最终评估都使用全部 89 题。作者将它定义为 discovery problem，并检查任务专用字符串与硬编码，但代码审计无法排除对整个 benchmark 分布的适配。它支持“能自动提高这个公开 benchmark 的 harness”，对于未知工作流迁移的支持弱于分类和数学实验。</p>
+<p>数学语料做了去重、字符串过滤及人工检视，仍不能把它等同于语义层面的完全无污染证明。分类结果也有异质性，专利任务最终 14.0%，低于 ACE 的 16.0%，整体优势主要由其他数据集贡献。全文没有证明更长历史在所有领域都必要，也没有独立拆开历史深度、工具检索自由度、完整轨迹细节各自贡献。</p>
+<h2 id="7-放进-rsi-讨论最值得带走的是什么">7. 放进 RSI 讨论，最值得带走的是什么</h2>
+<p>我的判断是，本篇把“经验”从一句反思变成可追查的实验对象。提议者能定位一次失败沿哪条控制流发生，也能重新检验早先被共同修改混淆的假设。这种外部记忆可以长期积累，并给后续更强的 proposer 复用，具有延长自改进链条的价值。</p>
+<p>但持久代码改进、跨任务迁移和改进速度递增是三个独立问题。Meta-Harness 对前两项提供了不同强度的实证，第三项仍需要把发现的程序用于驱动下一轮改进，并在独立预算与测试上比较。由此可以进一步问，怎样保存经验，才能让下一轮研究者也更擅长改进程序？</p>
+<details><summary>为什么不能只保存一次运行后的反思摘要？</summary><p>摘要往往预先决定什么值得保留，可能删掉某条工具输出与后续失败之间的关系。本篇分类消融显示当前摘要接口未追回完整轨迹的收益，但不排除更好的摘要方法能做到。原始档案允许未来提议者带着新问题重新读取。</p></details>
+<details><summary>最好的改动只有环境快照，这会削弱论文吗？</summary><p>环境快照直接改善长任务的起点，实用价值可以很高。更关键的判断是它在哪种预算和任务上有效、能否迁移、搜索成本能否摊销。修改代码行数无法衡量贡献，也无法单独证明递归改进已经加速。</p></details>
+  </main>
+</div>
+
+<div id="lightbox" class="lightbox" onclick="closeLightbox()">
+  <img id="lightbox-img" src="" alt="">
+  <div id="lightbox-cap" class="lightbox-cap"></div>
+</div>
+<script>
+function openLightbox(src, alt) {
+  document.getElementById('lightbox-img').src = src;
+  document.getElementById('lightbox-cap').textContent = alt || '';
+  document.getElementById('lightbox').classList.add('open');
+}
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeLightbox();
+});
+</script>
+<script>
+const links=[...document.querySelectorAll('.toc-nav a')],parts=links.map(a=>document.getElementById(decodeURIComponent(a.hash.slice(1))));
+function mark(){let i=parts.reduce((n,x,j)=>x&&x.getBoundingClientRect().top<125?j:n,0);links.forEach((a,j)=>a.classList.toggle('seen',i===j))}
+addEventListener('scroll',mark,{passive:true});mark();
+let folded=[];addEventListener('beforeprint',()=>{folded=[...document.querySelectorAll('details:not([open])')];folded.forEach(d=>d.open=true)});addEventListener('afterprint',()=>folded.forEach(d=>d.open=false));
+</script></body>
+</html>

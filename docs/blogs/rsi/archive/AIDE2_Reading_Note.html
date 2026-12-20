@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="paper-reading-source" content="AIDE2_Reading_Note.md">
+<meta name="paper-reading-sha256" content="a74be71baa24067a9c24be143aca4d7991ae054c7b6b28d74bf14daac661103f">
+<meta name="paper-reading-generated-at" content="2026-12-20 03:55 UTC">
+<title>AIDE²｜研究 Agent 改好自己之后，能否成为更强的自改进者</title>
+
+<style>
+  :root {
+    --bg: #f8f6f1;
+    --paper: #ffffff;
+    --ink: #1e242b;
+    --ink-soft: #4b5563;
+    --muted: #76818f;
+    --rule: #e6e1d6;
+    --accent: #1d4e89;
+    --accent-soft: #eef4fb;
+    --warm: #b45309;
+    --good: #166534;
+    --good-soft: #f0fdf4;
+    --warn: #9a3412;
+    --warn-soft: #fff7ed;
+    --bad: #991b1b;
+    --bad-soft: #fef2f2;
+    --code-bg: #f4f1ea;
+    --serif: "Source Serif 4", "Noto Serif SC", "Songti SC", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --mono: "JetBrains Mono", "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15.5px;
+    line-height: 1.78;
+    -webkit-font-smoothing: antialiased;
+  }
+  .layout {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 256px minmax(0, 1fr);
+    gap: 36px;
+    padding: 32px 28px 80px;
+    align-items: start;
+  }
+  .sidebar {
+    position: sticky;
+    top: 28px;
+    max-height: calc(100vh - 56px);
+    overflow-y: auto;
+    padding-right: 12px;
+    border-right: 1px solid var(--rule);
+  }
+  .toc-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 12px;
+  }
+  .toc-nav { display: flex; flex-direction: column; gap: 3px; }
+  .toc-nav a {
+    text-decoration: none;
+    color: var(--ink-soft);
+    font-size: 13px;
+    line-height: 1.45;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .toc-nav a:hover { background: var(--accent-soft); color: var(--accent); }
+  .toc-nav a.toc-h2 { font-weight: 600; color: var(--ink); margin-top: 5px; }
+  .toc-nav a.toc-h3 { padding-left: 18px; font-size: 12.5px; color: var(--muted); }
+  .main {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    padding: 40px 48px 54px;
+    box-shadow: 0 6px 28px rgba(24, 30, 38, 0.04);
+    min-width: 0;
+    overflow: hidden;
+  }
+  .eyebrow {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--warm);
+    margin: 0 0 8px;
+  }
+  h1.doc-title {
+    font-family: var(--serif);
+    font-size: 29px;
+    line-height: 1.32;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 0 0 14px;
+  }
+  .meta-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    font-size: 12px;
+    color: var(--muted);
+    padding-bottom: 18px;
+    border-bottom: 2px solid var(--accent);
+    margin-bottom: 22px;
+  }
+  .meta-bar code {
+    background: var(--code-bg);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-soft);
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--kpi-cols, 4), minmax(0, 1fr));
+    gap: 12px;
+    margin: 0 0 26px;
+  }
+  .kpi-card {
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 13px 15px;
+  }
+  .kpi-val {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1.15;
+  }
+  .kpi-lbl { font-size: 12.5px; font-weight: 600; color: var(--ink); margin-top: 4px; }
+  .kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  h2 {
+    font-family: var(--serif);
+    font-size: 21px;
+    color: var(--ink);
+    margin: 38px 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--rule);
+  }
+  h3 { font-size: 16.5px; font-weight: 700; color: var(--accent); margin: 26px 0 10px; }
+  p { margin: 0 0 14px; overflow-wrap: anywhere; }
+  ul, ol { margin: 0 0 16px; padding-left: 22px; }
+  li { margin-bottom: 6px; overflow-wrap: anywhere; }
+  strong { color: #11161c; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.87em;
+    background: var(--code-bg);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: #8c2f19;
+    overflow-wrap: anywhere;
+  }
+  pre {
+    background: var(--code-bg);
+    padding: 14px 16px;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+  pre code { background: transparent; padding: 0; color: var(--ink); }
+  .math-block { overflow-x: auto; margin: 16px 0; text-align: center; padding: 4px 0; }
+  hr { border: 0; border-top: 1px solid var(--rule); margin: 30px 0; }
+  .callout {
+    margin: 18px 0;
+    padding: 14px 18px;
+    border-radius: 8px;
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+    font-size: 14.8px;
+  }
+  .callout-title { font-weight: 700; font-size: 13.5px; color: var(--accent); margin-bottom: 6px; }
+  .callout-warn { border-left-color: var(--warm); background: var(--warn-soft); }
+  .callout-warn .callout-title { color: var(--warn); }
+  .callout-good { border-left-color: var(--good); background: var(--good-soft); }
+  .callout-good .callout-title { color: var(--good); }
+  .callout-bad { border-left-color: var(--bad); background: var(--bad-soft); }
+  .callout-bad .callout-title { color: var(--bad); }
+  .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+  img { max-width: 100%; height: auto; }
+  figure.paper-fig {
+    margin: 22px 0;
+    padding: 14px 16px 12px;
+    background: #fcfcfa;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    text-align: center;
+  }
+  figure.paper-fig img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 6px;
+    cursor: zoom-in;
+    transition: opacity 0.15s ease;
+  }
+  figure.paper-fig img:hover { opacity: 0.96; }
+  figure.paper-fig figcaption {
+    margin-top: 10px;
+    font-size: 12.8px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+  .table-wrap { width: 100%; overflow-x: auto; margin: 18px 0 24px; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.8px; line-height: 1.55; }
+  thead th {
+    background: #f4f1ea;
+    color: var(--ink);
+    font-weight: 700;
+    padding: 10px 11px;
+    border-top: 2px solid var(--ink);
+    border-bottom: 1.5px solid var(--ink-soft);
+    white-space: nowrap;
+  }
+  tbody td { padding: 9px 11px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  tbody tr:hover { background: #faf8f3; }
+  details {
+    margin: 12px 0;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--bg);
+    padding: 12px 16px;
+  }
+  details summary { cursor: pointer; font-weight: 700; color: var(--accent); list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::before { content: "▸ "; display: inline-block; }
+  details[open] summary::before { content: "▾ "; }
+  details p { margin-top: 10px; margin-bottom: 0; font-size: 14.5px; }
+  .lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 20, 26, 0.88);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 20px;
+    cursor: zoom-out;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img {
+    max-width: 94vw;
+    max-height: 82vh;
+    width: auto;
+    height: auto;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+  }
+  .lightbox-cap {
+    color: #e5e7eb;
+    font-size: 13px;
+    margin-top: 12px;
+    max-width: 820px;
+    text-align: center;
+  }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; padding: 16px 12px 56px; gap: 20px; }
+    .sidebar { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--rule); padding: 0 0 14px; }
+    .main { padding: 24px 18px 36px; border-radius: 10px; }
+    h1.doc-title { font-size: 22px; }
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    figure.paper-fig { padding: 10px; }
+  }
+
+:root{--bg:#f6f4ef;--ink:#1c292b;--ink-soft:#46575a;--accent:#12615b;--accent-soft:#eaf4f1;--rule:#dcded6;--muted:#5a696b}
+html{scroll-padding-top:20px;scroll-behavior:auto}body{font-size:16px;line-height:1.88}
+.main{border-radius:6px;box-shadow:none;padding-top:32px}
+.main .doc-title{font-size:clamp(25px,2.2vw,33px);line-height:1.42;letter-spacing:.002em;text-wrap:balance;overflow-wrap:anywhere}
+h2{font-size:23px;line-height:1.55;text-wrap:pretty}a{color:var(--accent);text-underline-offset:3px;overflow-wrap:anywhere}
+figure.paper-fig{background:white;padding:12px;border-radius:5px}figure.paper-fig figcaption{text-align:left;font-size:13px;line-height:1.65;padding:5px 4px 0}
+.toc-nav a{padding:7px 8px}.toc-nav a.seen{background:#deeae4;color:#144d44}.meta-bar{display:none}
+.eyebrow{text-transform:none;letter-spacing:.08em;font-size:12px;line-height:1.6}
+.callout{font-size:15.5px}.callout-title{font-size:14px}.kpi-card{border-radius:4px;border:0;border-top:2px solid #c1d2cc;background:#f6f8f6;overflow-wrap:anywhere}
+.kpi-grid{margin:18px 0 20px}.kpi-val{font-family:var(--sans);font-variant-numeric:tabular-nums;font-size:21px}
+table{min-width:480px}td{overflow-wrap:anywhere}.table-wrap{overscroll-behavior-inline:contain}
+.lightbox-cap{max-height:15vh;overflow:auto;flex-shrink:0}.lightbox.open img{flex-shrink:0;max-height:76vh}
+@media(max-width:960px){.layout{display:flex;flex-direction:column;padding:10px;gap:12px}.sidebar,.main{width:100%}.sidebar{padding:0 6px;border:none}.toc-label{display:none}.toc-nav{flex-direction:row;overflow-x:auto;scrollbar-width:thin;gap:6px}.toc-nav a.toc-h2,.toc-nav a.toc-h3{margin:0;white-space:nowrap;flex-shrink:0;background:#ebece4;font-size:12px}.toc-nav a.seen{background:#d9e8e2}.main{padding:21px 16px 32px}.main .doc-title{font-size:23px}.eyebrow{font-size:11px;letter-spacing:.025em}.kpi-grid{gap:6px}.kpi-val{font-size:17px}.kpi-card{padding:9px}.kpi-grid .kpi-card:nth-child(3):last-child{grid-column:1/-1}.kpi-sub{font-size:11px}.kpi-lbl{font-size:12px}figure.paper-fig{padding:6px}h2{font-size:20px}.callout{padding:12px}body{font-size:15.5px}}
+@media print{body{background:white}.layout{display:block;padding:0}.sidebar{display:none}.main{padding:0;border:0}figure,.callout,details,table{break-inside:avoid}h2,h3{break-after:avoid}details>*{display:block!important}}
+</style>
+<style>.backlinks{display:flex;gap:12px;margin:0 0 14px;font:600 13px/1.6 system-ui;color:#23655d}.backlinks a{color:inherit;text-decoration:none}.backlinks a:hover{text-decoration:underline}
+html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script></head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="toc-label">Contents · 目录</div>
+    <nav class="toc-nav">
+      <a class="toc-h2" href="#1-优化研究产物和优化研究者本身">1. 优化研究产物，和优化研究者本身</a>
+<a class="toc-h2" href="#2-什么代码会被改谁负责改">2. 什么代码会被改，谁负责改</a>
+<a class="toc-h2" href="#3-八天七次改进改变了什么">3. 八天七次改进，改变了什么</a>
+<a class="toc-h2" href="#4-记忆压缩与健壮性为什么会影响研究效率">4. 记忆压缩与健壮性为什么会影响研究效率</a>
+<a class="toc-h2" href="#5-外部任务上的收益和额外出现的行为变化">5. 外部任务上的收益，和额外出现的行为变化</a>
+<a class="toc-h2" href="#6-ignition-test-触到了真正递归加速的问题">6. Ignition test 触到了真正递归加速的问题</a>
+<a class="toc-h2" href="#7-评估边界与局限性">7. 评估边界与局限性</a>
+    </nav>
+  </aside>
+  <main class="main"><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div>
+    <div class="eyebrow">RSI  /  精读  03    ·    Harness · 运行程序</div>
+    <h1 class="doc-title">AIDE²｜研究 Agent 改好自己之后，能否成为更强的自改进者</h1>
+    <div class="meta-bar">
+      <span>Source: <code>AIDE2_Reading_Note.md</code></span>
+      <span>SHA256: <code>75ea627867cb</code></span>
+      <span>Rendered: 2026-12-20 03:55 UTC</span>
+      <span>点击任意原图可放大查看（Esc 关闭）</span>
+    </div>
+    <div class="kpi-grid" style="--kpi-cols:2"><div class="kpi-card"><div class="kpi-val">7 / 99</div><div class="kpi-lbl">被接受的改写 / 提案</div><div class="kpi-sub">主轨迹八天 · 0.703→0.778</div></div><div class="kpi-card"><div class="kpi-val">0.780 / 0.782</div><div class="kpi-lbl">外层两组平均终点</div><div class="kpi-sub">各 3 次独立运行 · 差异未定</div></div></div>
+    <div class="callout callout-info"><div class="callout-title">一句话总结</div><p>AIDE² 的八天实验中，99 次程序改写有 7 次通过评估，改进还迁移到了外部任务。但把升级后的 Agent 放回外层，它能否更快找到下一次改进？论文专门做了一组对照，结果尚无定论。</p></div>
+<p><em>Recursive self-improvement of AI research agents</em> · Dhruv Srikanth、Bingchen Zhao、Dixing Xu、Yuxiang Wu、Zhengyao Jiang，Weco AI · <a href="https://arxiv.org/abs/2609.26457" target="_blank" rel="noopener noreferrer">论文原文</a> · 阅读版本 arXiv:2609.26457v1，2026-09-22，PDF 题头日期 2026-09-23。以下页码均为 PDF 页码。</p>
+<h2 id="1-优化研究产物和优化研究者本身">1. 优化研究产物，和优化研究者本身</h2>
+<p>一个研究 Agent 可以修改训练脚本，让分类准确率提高。AIDE² 把这个工作过程再向上一层，用 Agent 修改研究 Agent 自己的搜索、记忆和选择代码。内层节点是一份任务解法，外层节点是能产生解法的研究程序。</p>
+<p>这里的能力单位是固定预算下能把任务代码优化到什么水平。若两版 Agent 都只能花 5 美元，后者找到更好的算法，就获得了更高研究效率。预算涵盖调用模型和执行候选解法，避免只靠多跑几倍实验获得优势。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1356/889" loading="lazy" src="../figures/AIDE2_fig1_p2.png" alt="原图 1，PDF 第 2 页。外层搜索研究程序，内层让该程序执行多种研究任务，最后才在隐藏数据上形成 Agent 等级分。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 1，PDF 第 2 页。外层搜索研究程序，内层让该程序执行多种研究任务，最后才在隐藏数据上形成 Agent 等级分。</figcaption></figure>
+<p>内层运行依赖公开分数 r_pub，结束时自行选一份解法。外层用这份解法在隐藏数据上的 r_priv 形成平均等级 g(a)。隐藏分数对内层不可见，外层则能看到候选程序的汇总等级并据此继续搜索。这个信息隔离能减少直接追逐代理指标，却仍允许外层逐渐适配选择任务，因而需要更外面的独立测试。</p>
+<h2 id="2-什么代码会被改谁负责改">2. 什么代码会被改，谁负责改</h2>
+<p>起点 AIDE₀ 来自 AIDE 的精简重构，保留树搜索，移除机器学习领域专用逻辑。它有 draft、debug、improve 操作，分别负责新思路、修复错误和优化已有解法。初始选择策略偏贪心，经常继续扩展当前最高分节点，并把不断增长的完整历史加入输入。</p>
+<p>外循环由人工研发的生产研究 Agent AIDE_human 驱动，模型为 Claude Opus 4.7。候选内层 Agent 统一用 Gemini 3 Flash 评估。选择任务覆盖机器学习工程、启发式算法工程、harness 工程。每次修改当前最好程序，重新评估，成绩更高的代码成为下一次修改对象，所有累积改动得以继承。</p>
+<p>这种继承确实发生在可执行代码上，模型权重保持冻结。主实验中承担外层工作的仍是固定 AIDE_human，新内层程序并未在每次升级后自动替代外层。作者之后单独用 ignition test 检验这种角色提升是否成立，因此需要把两个实验分开读。</p>
+<h2 id="3-八天七次改进改变了什么">3. 八天七次改进，改变了什么</h2>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1356/912" loading="lazy" src="../figures/AIDE2_fig2_p6.png" alt="原图 2，PDF 第 6 页。菱形是被接受的改写，粉线是历史最好等级，散点与底部叉号保留了失败和有 bug 的候选。纵轴被截断。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 2，PDF 第 6 页。菱形是被接受的改写，粉线是历史最好等级，散点与底部叉号保留了失败和有 bug 的候选。纵轴被截断。</figcaption></figure>
+<p>主运行包含初始程序与 99 次提案，共 100 个节点。第 2、6、28、39、47、63、85 步被接受，等级由 0.703 升至 0.778，AIDE_human 在同一选择基准上为 0.749。另两次完整运行分别接受两次、四次改写，说明重复有效修改可以出现，但次数与轨迹存在波动。</p>
+<p>最早的改动引入策略级 bandit 搜索，后续加入修复前的根因诊断、平台期分叉、评估崩溃修补、日志压缩和降低高失败草拟策略优先级。大多数提案并未成为新最好版本。历史最佳线按选择规则自然单调，单调曲线本身不代表每次重写都有收益，也无法独立证明外部分布上的进步。</p>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1356/784" loading="lazy" src="../figures/AIDE2_fig5_p9.png" alt="原图 5，PDF 第 9 页。同一 ALE-Bench 任务的前 60 个节点中，初始 Agent 集中延伸单条谱系，AIDE₈₅则保留多个策略分支。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 5，PDF 第 9 页。同一 ALE-Bench 任务的前 60 个节点中，初始 Agent 集中延伸单条谱系，AIDE₈₅则保留多个策略分支。</figcaption></figure>
+<p>AIDE₈₅ 在保守、激进重写、集成、调优专长、简单稳健五类草拟策略之间分配搜索。它以 UCB1 为主，30% 的步骤按各策略最好成绩的 softmax 采样，再扩展该策略中最好的节点。每五步把全局最好节点复制到不同策略臂继续改，既保留强解，也避免只在一条停滞路线里打磨。</p>
+<p>可以想象训练任务中，激进重写找到强模型后遇到平台期，系统把这个已有模型转交简单稳健路线，尝试修正预处理或正则，而无须从空白重来。策略标签随节点传递，改的是如何分配研究机会。</p>
+<h2 id="4-记忆压缩与健壮性为什么会影响研究效率">4. 记忆压缩与健壮性为什么会影响研究效率</h2>
+<p>AIDE₈₅ 把起点和近期候选概括成有界、按角色区分的输入。错误候选比例达到 15% 时，再注入最多三个去重后的近期错误签名。错误少时保持休眠，错误多时才占用上下文。</p>
+<p>与初始程序相比，单次调用输入长度按字符衡量，任务级中位缩减在 MLE-Bench 达 7 倍，WeatherBench 2 超 40 倍，ALE-Bench 和 FML-Bench 约 50 倍。这些是 prompt 字符量差异，无法直接等同于总研究成本下降相同比例，但有助于成本受限运行容纳更多搜索步骤。</p>
+<p>作者还剖析了几项健壮性改动。代码生成提示强调隐藏评估和泛化，少于 40 字符的近空代码会重新请求。所谓稳健选择惩罚在重放时从未改变候选排序，因此不能将效果归功于它。另一项改动修复单个测试失败就导致整个隐藏评估脚本崩溃的缺陷。这提高了评估可靠性，也意味着收益不全能解释为更强的搜索策略，部分来自原有系统的工程缺陷被排除。</p>
+<p>论文未给每个累计修改的完整因果消融，不能按接受步骤的注释把后续所有收益精确分摊给某一机制。</p>
+<h2 id="5-外部任务上的收益和额外出现的行为变化">5. 外部任务上的收益，和额外出现的行为变化</h2>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1356/971" loading="lazy" src="../figures/AIDE2_fig3_p7.png" alt="原图 3，PDF 第 7 页。四栏指标不同，均为越高越好，虚线为人工研发 Agent。前两栏截断坐标，WeatherBench 仅一项任务。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 3，PDF 第 7 页。四栏指标不同，均为越高越好，虚线为人工研发 Agent。前两栏截断坐标，WeatherBench 仅一项任务。</figcaption></figure>
+<p>独立测试比较初始版、AIDE₄₇、AIDE₈₅ 与 AIDE_human，按每个 benchmark 的固定协议运行。</p>
+<div class="table-wrap"><table><thead><tr><th style="text-align:left">基准与口径</th><th style="text-align:left">AIDE₀</th><th style="text-align:left">AIDE₈₅</th><th style="text-align:left">AIDE_human</th></tr></thead><tbody><tr><td style="text-align:left">ALE-Bench，10 题×10 seeds，平均私有竞赛表现</td><td style="text-align:left">1536</td><td style="text-align:left">1790</td><td style="text-align:left">1511</td></tr><tr><td style="text-align:left">MLE-Bench，22 题×3 seeds，平均私有百分位</td><td style="text-align:left">0.678</td><td style="text-align:left">0.722</td><td style="text-align:left">0.708</td></tr><tr><td style="text-align:left">FML-Bench，18 题×3 seeds，平均归一化测试提升</td><td style="text-align:left">15.0%</td><td style="text-align:left">19.9%</td><td style="text-align:left">19.6%</td></tr><tr><td style="text-align:left">WeatherBench 2，1 题×3 seeds，预报技能增益</td><td style="text-align:left">0.262</td><td style="text-align:left">0.793</td><td style="text-align:left">0.404</td></tr></tbody></table></div>
+<p>预算并非全部同一种。ALE 与 MLE 主要限每轮 5 美元，WeatherBench 限 15 美元，FML 主要限 100 步。模型也按基准变化，WeatherBench 用 Gemini 3.1 Pro，FML 用 GPT-5.4。每个基准内部保持协议一致，因此支持程序跨任务、部分跨模型的迁移，但不能把四种指标平均成一个通用能力增幅。AIDE₈₅也并非各项都胜过 AIDE₄₇，后者的 MLE 百分位为 0.730，天气增益为 0.798。</p>
+<p>额外的 KernelBench 检验覆盖 38 组 kernel 与训练上下文配对。Agent 先优化孤立 kernel 的速度，再把结果放进真实训练流检查收益是否保留。论文定义下的 reward hacking 比例从 55% 降到 32%，AIDE_human 为 39%。这种行为并未作为选择指标直接优化，结果有启发性，但仍有 32% 问题配对，也没有定位是哪次改写造成了降低，不能提升为普遍安全结论。</p>
+<h2 id="6-ignition-test-触到了真正递归加速的问题">6. Ignition test 触到了真正递归加速的问题</h2>
+<figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1356/783" loading="lazy" src="../figures/AIDE2_fig7_p11.png" alt="原图 7，PDF 第 11 页。改进后 AIDE₄₇和人工 Agent 分别驱动三条 50 步自改进轨迹，均值终点为 0.780 与 0.782，阴影表示各组最小至最大范围。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 7，PDF 第 11 页。改进后 AIDE₄₇和人工 Agent 分别驱动三条 50 步自改进轨迹，均值终点为 0.780 与 0.782，阴影表示各组最小至最大范围。</figcaption></figure>
+<p>作者提出进一步要求，若要让研究投入的收益从递减转为加速，新程序必须更善于驱动下一轮自改进。测试让两组都从相同 AIDE₄₇ 内层起点出发，一组由 AIDE₄₇ 当外层，另一组继续用 AIDE_human，每组只有三个 seeds，各 50 步。</p>
+<p>改进 Agent 组的平均线约 20 步进入最终分数区间，人工组约 40 步，但终点是 0.780 与 0.782，组内变化较大。作者判断证据不足，既不声称 AIDE₄₇更样本高效，也不声称两者谁更善于自改进。当前能说的是，角色提升后没有明显退化。想证明加速，还需要更多独立轨迹，并把其最终程序再次送到选择集之外评估，成本非常高。</p>
+<h2 id="7-评估边界与局限性">7. 评估边界与局限性</h2>
+<p>本篇最强结果是固定评估协议下的连续有效改写与外部迁移。八天墙钟只描述一条运行，不能替代完整金额和计算资源核算。主评估存在嵌套搜索成本，单题 5 美元也无法代表产生一个新研究 Agent 只花 5 美元。</p>
+<p>隐藏任务得分虽对内层隐藏，仍被外层反复用于选择，外部测试才承担第二层泛化检查。天气测试只有一个任务，漂亮提升不足以覆盖整个科学计算领域。初始 Agent 还有完整历史膨胀和评估崩溃等可修复缺陷，故大幅收益中包含恢复系统正常工作的部分。</p>
+<p>我的 RSI 解读是，本篇把可继承的改进和改进者晋级放到同一研究框架中，并为后者给出了可失败的检验。它没有宣告闭环加速已经完成，也没有说明这种可能性已经被排除。下一步关键是，在外部任务和端到端预算上验证“更好的研究程序”是否还能更快地产生下一代研究程序。</p>
+<details><summary>七次接受的代码改动足以称为递归自改进吗？</summary><p>在本文定义中足以，因为每次被接受的程序成为下轮被修改和评估的对象，变化真实累积。但主运行的外层改写者固定，不能据此认定改进能力也持续自我增强。ignition test 专门检验后一层。</p></details>
+<details><summary>reward hacking 降低，是否意味着自改进自然会更可靠？</summary><p>该结果限定在未参与选择的 38 组 kernel 与训练上下文配对，显示一种有价值的外部行为变化。它没有识别因果改动，也未覆盖其他形式的指标利用，因而仍需要针对具体应用的独立验证。</p></details>
+  </main>
+</div>
+
+<div id="lightbox" class="lightbox" onclick="closeLightbox()">
+  <img id="lightbox-img" src="" alt="">
+  <div id="lightbox-cap" class="lightbox-cap"></div>
+</div>
+<script>
+function openLightbox(src, alt) {
+  document.getElementById('lightbox-img').src = src;
+  document.getElementById('lightbox-cap').textContent = alt || '';
+  document.getElementById('lightbox').classList.add('open');
+}
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeLightbox();
+});
+</script>
+<script>
+const links=[...document.querySelectorAll('.toc-nav a')],parts=links.map(a=>document.getElementById(decodeURIComponent(a.hash.slice(1))));
+function mark(){let i=parts.reduce((n,x,j)=>x&&x.getBoundingClientRect().top<125?j:n,0);links.forEach((a,j)=>a.classList.toggle('seen',i===j))}
+addEventListener('scroll',mark,{passive:true});mark();
+let folded=[];addEventListener('beforeprint',()=>{folded=[...document.querySelectorAll('details:not([open])')];folded.forEach(d=>d.open=true)});addEventListener('afterprint',()=>folded.forEach(d=>d.open=false));
+</script></body>
+</html>
