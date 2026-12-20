@@ -8,6 +8,69 @@ nav{display:flex;flex-wrap:wrap;column-gap:18px;border-block:1px solid #dcdacf;p
 figure{margin:20px 0}figure img{display:block;width:100%;border:1px solid #dddcd5;border-radius:4px;background:white;cursor:zoom-in;padding:6px}
 figcaption{font-size:13px;line-height:1.65;margin-top:8px;color:#65706f}code{font-size:.9em;background:#f1f4ee}dialog{padding:0;max-width:96vw;max-height:93dvh;overflow:auto;border:0}dialog img{display:block;width:max(1200px,100%);cursor:zoom-out}
 dialog::backdrop{background:#152623bf}button{position:sticky;top:0;left:0;width:100%;background:#fbfaf6;border:0;padding:10px;text-align:left;color:#762f29;cursor:pointer}
+</style><style>html[data-view=example] body{padding-top:18px}
+html[data-view=example] body>:not(#cnn-example):not(.lang-toggle){display:none}
+html[data-view=example] #cnn-example>summary{display:none}
+#cnn-example{margin:16px 0}
+#cnn-example summary{color:#185c55;cursor:pointer;font-weight:600;padding:10px 0;border-block:1px solid #d2ddd6;font-size:15px}
+html[data-view=example] #cnn-example{margin:0}
+.cnn-case{--a:#954431;--b:#14685e;--line:#d3dcd4;--gap:52px;--height:49px;--node:36px;--labels:38px;margin:18px auto 0;max-width:640px;line-height:1.55;color:#203c38;font-variant-numeric:tabular-nums}
+html[data-view=example] .cnn-case{margin-top:0}
+.cnn-eyebrow{color:#854336;font:600 13px/1.55 -apple-system,"PingFang SC",sans-serif}
+.cnn-case h2{font:650 21px/1.35 Georgia,"Songti SC",serif;margin:22px 0 7px;color:#243936}
+.cnn-case h2:first-of-type{font-size:clamp(20px,4vw,26px);margin:6px 0;text-wrap:balance}
+.cnn-case p{line-height:1.72;font-size:15px;margin:6px 0 10px}
+.cnn-controls,.cnn-controls>div{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.cnn-controls{flex-wrap:wrap;margin:12px 0;gap:8px;font-size:13px;color:#52645f}
+.cnn-controls button{width:auto;position:static;display:inline-block;color:#205a52;text-align:center;background:#f6f6f0;font:550 14px/1.35 -apple-system,"PingFang SC",sans-serif;padding:6px 10px;border:1px solid var(--line);border-radius:5px;cursor:pointer;min-width:32px}
+.cnn-controls button[aria-pressed=true]{background:#205e58;border-color:#205e58;color:white}
+.cnn-controls button:focus-visible{outline:2px solid #9a4839;outline-offset:2px}
+.cnn-controls button:hover{border-color:#205e58}
+.cnn-board{padding:14px 16px 9px;border:1px solid var(--line);border-radius:7px;background:#f8f8f3;font-size:15px}
+.cnn-row{display:grid;grid-template-columns:minmax(0,1fr) var(--gap) minmax(0,1fr);align-items:center;text-align:center;position:relative}
+.cnn-row i{font:12px/1.1 ui-monospace,monospace;color:#6f726e;position:relative;z-index:2;background:#f8f8f3;justify-self:center;padding-block:4px}
+.cnn-root{margin:0 auto 18px;width:44%;text-align:center;border-radius:4px;background:#324945;color:#fff;font-weight:580;line-height:32px;position:relative}
+.cnn-root::after{content:"";position:absolute;top:100%;height:9px;width:1px;left:50%;background:#91a19c}
+.cnn-drafts:before{content:"";position:absolute;bottom:100%;height:9px;left:calc((100% - var(--gap))/4);right:calc((100% - var(--gap))/4);border:solid #91a19c;border-width:1px 1px 0}
+.cnn-node{display:flex;align-items:center;justify-content:space-between;gap:2px;padding:0 clamp(7px,2.4vw,18px);border-radius:5px;background:white;border:1px solid #b3c2b9;font-weight:500;min-height:var(--node);position:relative;line-height:1.22}
+.cnn-node b{white-space:nowrap}
+.cnn-labels{height:var(--labels)}
+.cnn-row strong:first-child,.cnn-best>div:first-child,.cnn-paths .cnn-row>.cnn-node{color:var(--a)}
+.cnn-row strong:last-child,.cnn-best>div:last-child,.cnn-paths .cnn-row>:is(.cnn-good,.cnn-bad){color:var(--b)}
+.cnn-paths .cnn-row{height:var(--height);align-items:start}
+.cnn-paths .cnn-row>i{align-self:start;margin-top:7px}
+.cnn-paths .cnn-node{background:#f8eeea;border-color:#d9bbae}
+.cnn-paths .cnn-row>:is(.cnn-good,.cnn-bad) .cnn-node{background:#e6f1ed;border-color:#a6c8bd}
+.cnn-paths .cnn-row:not(:first-child) .cnn-node:before{content:"";position:absolute;bottom:100%;left:50%;height:calc(var(--height) - var(--node) + 1px);border-left:1.5px solid currentColor}
+.cnn-paths .cnn-row .cnn-node.fork:before{border-left-style:dashed}
+.cnn-case[data-outcome=bad] .cnn-bad .fork:before{bottom:auto;top:calc(var(--node)/2 - var(--height)*2 - var(--labels) - var(--node));left:calc(0px - var(--gap) - 2px);height:calc(var(--height)*2 + var(--labels) + var(--node));width:var(--gap);background:linear-gradient(90deg,var(--b) 50%,transparent 50%) 0 0 / 8px 1.5px repeat-x,linear-gradient(0deg,var(--b) 50%,transparent 50%) 50% 0 / 1.5px 8px repeat-y,linear-gradient(90deg,var(--b) 50%,transparent 50%) 0 100% / 8px 1.5px repeat-x;border:0;clip-path:polygon(0 0,52% 0,52% 98%,100% 98%,100% 100%,48% 100%,48% 2%,0 2%)}
+.cnn-row.pending .cnn-node{color:transparent!important;border:1px dashed #d3dbd5!important;background:transparent!important}
+.cnn-row.pending .cnn-node:before{display:none}
+.cnn-row.pending>i{color:#aaa}
+.cnn-case[data-outcome=good] .cnn-bad,.cnn-case[data-outcome=bad] .cnn-good,.cnn-case [hidden]{display:none}
+.cnn-best{border-top:1px solid var(--line);padding:6px 0 0;font-size:14px}
+.cnn-best b{font-size:19px;padding-left:8px}
+.cnn-explain{font:15px/1.65 -apple-system,"PingFang SC",sans-serif;color:#224e48;padding:9px 13px;background:#ebf2ed;border-left:3px solid #32766d;margin:13px 0 18px}
+.cnn-case a{font-size:14px}
+@media(max-width:540px){
+ .cnn-case{--gap:34px;--height:48px;--labels:36px}
+ .cnn-board{padding:11px 8px 7px;font-size:14px}
+ .cnn-labels{font-size:13px}
+ .cnn-controls{gap:8px;font-size:12px}
+ .cnn-controls button{font-size:13px;padding:7px 6px;min-width:30px}
+ .cnn-controls>div{gap:3px}
+ .cnn-row i{font-size:11px}
+ .cnn-best b{font-size:17px;padding-left:4px}
+ .cnn-explain{font-size:14px}
+ html[lang=en] .cnn-node{font-size:12px;padding:0 4px}
+}
+@media(max-width:365px){.cnn-node{font-size:12px;padding:0 4px}.cnn-labels{font-size:12px}.cnn-case{--gap:28px}}
+
+.cnn-original{margin:16px 0 10px}
+#cnn-example .cnn-original summary{font-size:14px}
+.cnn-original pre{padding:14px 10px;font:clamp(11px,3vw,15px)/1.75 ui-monospace,SFMono-Regular,Consolas,monospace;border-radius:5px;overflow:auto;color:#244741;background:#f1f3ed;tab-size:2}
+.cnn-original p{font-size:14px}
+@media(min-width:540px){.cnn-controls>div button[data-limit]{min-width:36px}}
 </style><style id="bilingual">html body button.lang-toggle{
  --fg:#23655d;
  display:inline-flex;box-sizing:border-box;align-items:center;justify-content:center;gap:0;
@@ -134,6 +197,52 @@ document.addEventListener('DOMContentLoaded',()=>document.documentElement.classL
 </script>
 </head><body><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div><small>HARNESS　 /　 03</small><h1>AIDE²｜改进后的程序能否接手下一轮研究</h1><nav><a href="#一次程序修改如何获得分数">一次程序修改如何获得分数</a><a href="#接手外层研究会怎样">接手外层研究会怎样</a><a href="#公开反馈和最终表现会分开">公开反馈和最终表现会分开</a></nav><h2 id="一次程序修改如何获得分数">一次程序修改如何获得分数</h2>
 <p>内层研究 Agent 在固定预算下改进任务程序。它能查看公开反馈，最终提交一个解。外层把多个任务的隐藏成绩汇成这版 Agent 的等级，决定是否保留改动。主运行中，外层由人工设计的 AIDE 配合 Opus 4.7 提议，内层使用 Gemini 3 Flash。八天里 99 份提案有七份成为新的最佳，等级从 0.703 升到 0.778。（PDF 第 3–6 页）</p>
+
+<details id="cnn-example" open>
+ <summary>CNN / ViT 示例 · 下一次实验跑什么？</summary>
+ <section class="cnn-case" data-outcome="good">
+  <div class="cnn-eyebrow">图像分类示例 · 验证准确率为假设值</div>
+  <h2>ResNet 85%，ViT 82%，下一步改谁？</h2>
+  <p>两种搜索从同一份 CNN 代码出发，各有五次实验。前两次生成相同的草稿，后三次怎么分？</p>
+  <div class="cnn-controls">
+   <div role="group" aria-label="选择假设情形">
+    <button type="button" data-scenario="good" aria-pressed="true">ViT 反超</button>
+    <button type="button" data-scenario="bad" aria-pressed="false">ViT 未反超</button>
+   </div>
+   <div role="group" aria-label="已用实验次数">
+    <span>已用次数</span>
+    <button type="button" data-limit="2" aria-pressed="false">2</button><button type="button" data-limit="3" aria-pressed="false">3</button><button type="button" data-limit="4" aria-pressed="false">4</button><button type="button" data-limit="5" aria-pressed="true">5</button>
+   </div>
+  </div>
+  <div class="cnn-board">
+   <div class="cnn-root">CNN　80%</div>
+   <div class="cnn-row cnn-drafts"><div class="cnn-node "><span>ResNet</span><b>85%</b></div><i>1–2</i><div class="cnn-node "><span>ViT</span><b>82%</b></div></div>
+   <div class="cnn-row cnn-labels"><strong>贪心搜索</strong><i></i><strong>多策略搜索</strong></div>
+   <div class="cnn-paths"><div class="cnn-row" data-turn="3"><div class="cnn-node "><span>学习率</span><b>86%</b></div><i>3</i><div class="cnn-good"><div class="cnn-node "><span>训练配方</span><b>88%</b></div></div><div class="cnn-bad"><div class="cnn-node "><span>训练配方</span><b>83%</b></div></div></div><div class="cnn-row" data-turn="4"><div class="cnn-node "><span>调度器</span><b>86.2%</b></div><i>4</i><div class="cnn-good"><div class="cnn-node "><span>数据增强</span><b>91%</b></div></div><div class="cnn-bad"><div class="cnn-node "><span>数据增强</span><b>84%</b></div></div></div><div class="cnn-row" data-turn="5"><div class="cnn-node "><span>Dropout</span><b>86.3%</b></div><i>5</i><div class="cnn-good"><div class="cnn-node fork"><span>微调 ViT</span><b>93%</b></div></div><div class="cnn-bad"><div class="cnn-node fork"><span>改 ResNet</span><b>85.8%</b></div></div></div></div>
+   <div class="cnn-row cnn-best">
+     <div>最佳<b data-best="left">86.3%</b></div><i></i>
+     <div>最佳<b data-best="right">93%</b></div>
+   </div>
+  </div>
+  <div class="cnn-explain" aria-live="polite"><div data-at="2">两边都看到了同样的两份草稿。ResNet 暂时领先 3 个百分点，ViT 还没有得到一次改进机会。</div><div data-at="3"><div class="cnn-good">贪心搜索继续改 ResNet。另一边先选中了探索较少的重写策略，接着改它生成的 ViT。一次实验后，领先者换了。</div><div class="cnn-bad">贪心搜索把 ResNet 提到 86%。另一边试了新的 ViT 训练配方，只得到 83%，目前最好的仍是原来的 ResNet。</div></div><div data-at="4"><div class="cnn-good">左侧继续微调学习率调度器，增加 0.2 个百分点。右侧沿 ViT 分支加入数据增强，得到 91%。</div><div class="cnn-bad">即使加入数据增强，ViT 也只到 84%。多策略搜索花了两次机会，手里最好的代码仍是 85% 的 ResNet。</div></div><div data-at="5"><div class="cnn-good">第 5 步从全局最佳的 ViT（91%）分叉，换精细调优策略得到 93%。换了修改代码的方式，保留了 ViT 架构。</div><div class="cnn-bad">第 5 步从全局最佳的 ResNet（85%）分叉，调到 85.8%。两次探索占用了预算，最终比贪心搜索低 0.5 个百分点。</div></div></div>
+  <details class="cnn-original">
+   <summary>如果 ResNet 还有一个 84% 的分支呢？</summary>
+   <pre>CNN 80%
+├─ ResNet 85%
+│  ├─ <span>学习率</span> 86%
+│  │  └─ <span>调度器</span> 86.2%
+│  │     └─ Dropout 86.3%
+│  └─ <span>数据增强</span> 84%
+└─ ViT 82%</pre>
+   <p>这里额外跑了一次数据增强，得到 84%。在这些候选中，贪心规则会从 86.3% 的代码继续改。多策略搜索还要看每份代码属于哪种策略、这种策略已经尝试过多少次。仅凭这棵树的准确率，无法确定它下一步选谁。</p>
+  </details>
+  <h2>外层究竟改了什么？</h2>
+  <p>外层把“取当前最高分的代码”改成“先选改写策略，再取该策略下最高分的代码”。内层读到实验结果后，才决定具体改哪份草稿。这里的 ResNet 和 ViT 是候选架构，策略臂指的是激进重写、精细调优等改写方式。</p>
+  <p>论文里的 AIDE₈₅ 主要用 UCB1 选策略，30% 的步骤改按各策略最佳分数的 softmax 采样。每隔五步，从全局最佳代码换策略分叉。虚线标出了这一步。图中路径预先设定，只演示规则可能产生的选择。</p>
+  <p>这棵树只涉及单题的公开反馈。外层评价的是研究程序，需要汇总它在多道题、多次运行中所提交解的隐藏成绩。论文图 5 展示的是同一道 ALE-Bench 算法题上的搜索树。</p>
+  <a href="https://arxiv.org/pdf/2609.26457#page=9" target="_blank" rel="noopener">AIDE² 原文 §3.5 · 图 5 ↗</a>
+ </section>
+</details>
 <figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1356/783" loading="lazy" src="../figures/AIDE2_fig7_p11.png" alt="原图 7，PDF 第 11 页。两组各三条 50 步轨迹，起点是相同的 AIDE₄₇ 源码。阴影覆盖三次运行的最小值到最大值。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 7，PDF 第 11 页。两组各三条 50 步轨迹，起点是相同的 AIDE₄₇ 源码。阴影覆盖三次运行的最小值到最大值。</figcaption></figure>
 <h2 id="接手外层研究会怎样">接手外层研究会怎样</h2>
 <p>论文把这个实验叫作 ignition test。两组需要改进同一份代码。第一组让 AIDE₄₇ 负责外层搜索，第二组交给人工设计的研究程序。第一组约在第 20 步接近最终水平，第二组约在第 40 步接近，终点均值分别是 0.780 和 0.782。只有三次独立运行，过程波动较大，还难以判断前者能否稳定地节省研究成本。</p>
@@ -146,10 +255,49 @@ const dialog=document.querySelector('dialog');
 function openLightbox(src,alt){const img=dialog.querySelector('img');img.src=src;img.alt=alt;dialog.showModal();dialog.scrollTo(0,0)}
 dialog.onclick=()=>dialog.close();
 document.querySelectorAll('nav a').forEach(a=>a.onclick=e=>{e.preventDefault();document.getElementById(a.getAttribute('href').slice(1)).scrollIntoView()});
+</script><script>(()=>{
+ const box=document.getElementById('cnn-example'), lab=box.querySelector('.cnn-case');
+ if(window===window.top){
+   box.open=location.hash==='#cnn-example';
+   if(box.open)requestAnimationFrame(()=>box.scrollIntoView());
+   window.addEventListener('hashchange',()=>{if(location.hash==='#cnn-example'){box.open=true;box.scrollIntoView()}});
+ }else{
+    const show=mode=>{
+      document.documentElement.dataset.view=mode;
+      box.hidden=mode!=='example';
+    };
+    show(document.documentElement.dataset.view||'brief');
+    window.addEventListener('message',ev=>{
+      if(ev.source===parent&&ev.data?.type==='aide-view')show(ev.data.example?'example':'brief');
+    });
+ }
+ const scores={left:[85,86,86.2,86.3],good:[85,88,91,93],bad:[85,85,85,85.8]};
+ let step=5;
+ function update(){
+    const outcome=lab.dataset.outcome;
+    for(const b of lab.querySelectorAll('[data-scenario]'))b.setAttribute('aria-pressed',String(b.dataset.scenario===outcome));
+    for(const b of lab.querySelectorAll('[data-limit]'))b.setAttribute('aria-pressed',String(+b.dataset.limit===step));
+    for(const row of lab.querySelectorAll('[data-turn]')){
+      const pending=+row.dataset.turn>step;
+      row.classList.toggle('pending',pending);
+      row.setAttribute('aria-hidden',String(pending));
+    }
+    for(const msg of lab.querySelectorAll('[data-at]'))msg.hidden=+msg.dataset.at!==step;
+    for(const key of ['left','right'])lab.querySelector('[data-best='+key+']').textContent=scores[key==='left'?'left':outcome][step-2]+'%';
+ }
+ lab.addEventListener('click',ev=>{
+    const b=ev.target.closest('button');
+    if(!b)return;
+    if(b.dataset.scenario)lab.dataset.outcome=b.dataset.scenario;
+    if(b.dataset.limit)step=+b.dataset.limit;
+    update();
+ });
+ update();
+})();
 </script><script id="languageSwitch">(function(){
 "use strict";
 const root=document.documentElement, app="brief", inFrame=window!==window.top;
-const dictionary={"AIDE²｜改进后的程序能否接手下一轮研究":"AIDE² — Can an Improved Program Take Over the Next Research Round?","一次程序修改如何获得分数":"How a Program Edit Is Scored","接手外层研究会怎样":"What Happens When It Takes Over Outer Research","公开反馈和最终表现会分开":"Public Feedback and Final Performance Diverge","内层研究 Agent 在固定预算下改进任务程序。它能查看公开反馈，最终提交一个解。外层把多个任务的隐藏成绩汇成这版 Agent 的等级，决定是否保留改动。主运行中，外层由人工设计的 AIDE 配合 Opus 4.7 提议，内层使用 Gemini 3 Flash。八天里 99 份提案有七份成为新的最佳，等级从 0.703 升到 0.778。（PDF 第 3–6 页）":"The inner research agent improves task programs under a fixed budget. It inspects public feedback and submits a final solution. The outer loop aggregates hidden scores across multiple tasks into a rating for that agent version and decides whether to keep the change. In the main run, the outer loop pairs human-designed AIDE with Opus 4.7 for proposals, while the inner loop uses Gemini 3 Flash. Over eight days, seven of 99 proposals became the new best, raising the rating from 0.703 to 0.778. (PDF pp. 3–6)","原图 7，PDF 第 11 页。两组各三条 50 步轨迹，起点是相同的 AIDE₄₇ 源码。阴影覆盖三次运行的最小值到最大值。":"Original Fig. 7, PDF p. 11. Two groups of three 50-step trajectories each, starting from the same AIDE₄₇ source code. Shaded bands span the minimum to maximum across the three runs.","论文把这个实验叫作 ignition test。两组需要改进同一份代码。第一组让 AIDE₄₇ 负责外层搜索，第二组交给人工设计的研究程序。第一组约在第 20 步接近最终水平，第二组约在第 40 步接近，终点均值分别是 0.780 和 0.782。只有三次独立运行，过程波动较大，还难以判断前者能否稳定地节省研究成本。":"The paper calls this experiment the ignition test. Both groups improve the same code. The first assigns outer search to AIDE₄₇, while the second uses a human-designed research program. The first nears its final level around step 20 and the second around step 40, ending with means of 0.780 and 0.782. With only three independent runs and high variance along the way, it remains difficult to judge whether the former reliably cuts research cost.","附录中，约四分之一被拒的提案出现了公开得分升高、隐藏等级下降的现象。如果只保留每轮公开成绩和最终胜者，就看不到这类偏差。换到外部任务还会出现第二次排序变化，AIDE₈₅ 在部分任务上领先，MLE-Bench lite 上中间版本 AIDE₄₇ 的均值却更高。":"In the appendix, about a quarter of rejected proposals showed higher public scores paired with lower hidden ratings. Keeping only per-round public scores and the final winner hides this divergence. Moving to external tasks introduces a second rank shift, where AIDE₈₅ leads on some tasks yet the intermediate version AIDE₄₇ achieves a higher mean on MLE-Bench lite.","再做一次接手实验时，可以事先规定目标等级，记录两组达到目标所需的总成本，保留到预算耗尽仍未成功的运行。再把各次选出的程序送往未参与外层选择的任务，分别观察速度与泛化。":"In a follow-up handover experiment, one can set a target rating in advance, record the total cost each group needs to reach it, and retain runs that remain unsuccessful when the budget runs out. Each run's selected program can then be sent to tasks held out from outer selection to observe speed and generalization separately.","关闭大图 ×":"Close ×","放大图表":"Zoom in"}, pictures={};
+const dictionary={"AIDE²｜改进后的程序能否接手下一轮研究":"AIDE² — Can an Improved Program Take Over the Next Research Round?","一次程序修改如何获得分数":"How a Program Edit Is Scored","接手外层研究会怎样":"What Happens When It Takes Over Outer Research","公开反馈和最终表现会分开":"Public Feedback and Final Performance Diverge","内层研究 Agent 在固定预算下改进任务程序。它能查看公开反馈，最终提交一个解。外层把多个任务的隐藏成绩汇成这版 Agent 的等级，决定是否保留改动。主运行中，外层由人工设计的 AIDE 配合 Opus 4.7 提议，内层使用 Gemini 3 Flash。八天里 99 份提案有七份成为新的最佳，等级从 0.703 升到 0.778。（PDF 第 3–6 页）":"The inner research agent improves task programs under a fixed budget. It inspects public feedback and submits a final solution. The outer loop aggregates hidden scores across multiple tasks into a rating for that agent version and decides whether to keep the change. In the main run, the outer loop pairs human-designed AIDE with Opus 4.7 for proposals, while the inner loop uses Gemini 3 Flash. Over eight days, seven of 99 proposals became the new best, raising the rating from 0.703 to 0.778. (PDF pp. 3–6)","原图 7，PDF 第 11 页。两组各三条 50 步轨迹，起点是相同的 AIDE₄₇ 源码。阴影覆盖三次运行的最小值到最大值。":"Original Fig. 7, PDF p. 11. Two groups of three 50-step trajectories each, starting from the same AIDE₄₇ source code. Shaded bands span the minimum to maximum across the three runs.","论文把这个实验叫作 ignition test。两组需要改进同一份代码。第一组让 AIDE₄₇ 负责外层搜索，第二组交给人工设计的研究程序。第一组约在第 20 步接近最终水平，第二组约在第 40 步接近，终点均值分别是 0.780 和 0.782。只有三次独立运行，过程波动较大，还难以判断前者能否稳定地节省研究成本。":"The paper calls this experiment the ignition test. Both groups improve the same code. The first assigns outer search to AIDE₄₇, while the second uses a human-designed research program. The first nears its final level around step 20 and the second around step 40, ending with means of 0.780 and 0.782. With only three independent runs and high variance along the way, it remains difficult to judge whether the former reliably cuts research cost.","附录中，约四分之一被拒的提案出现了公开得分升高、隐藏等级下降的现象。如果只保留每轮公开成绩和最终胜者，就看不到这类偏差。换到外部任务还会出现第二次排序变化，AIDE₈₅ 在部分任务上领先，MLE-Bench lite 上中间版本 AIDE₄₇ 的均值却更高。":"In the appendix, about a quarter of rejected proposals showed higher public scores paired with lower hidden ratings. Keeping only per-round public scores and the final winner hides this divergence. Moving to external tasks introduces a second rank shift, where AIDE₈₅ leads on some tasks yet the intermediate version AIDE₄₇ achieves a higher mean on MLE-Bench lite.","再做一次接手实验时，可以事先规定目标等级，记录两组达到目标所需的总成本，保留到预算耗尽仍未成功的运行。再把各次选出的程序送往未参与外层选择的任务，分别观察速度与泛化。":"In a follow-up handover experiment, one can set a target rating in advance, record the total cost each group needs to reach it, and retain runs that remain unsuccessful when the budget runs out. Each run's selected program can then be sent to tasks held out from outer selection to observe speed and generalization separately.","关闭大图 ×":"Close ×","放大图表":"Zoom in","学习率":"Learning rate","训练配方":"New recipe","调度器":"LR schedule","数据增强":"Augmentation","Dropout":"Dropout","微调 ViT":"Tune ViT","改 ResNet":"Tune ResNet","两边都看到了同样的两份草稿。ResNet 暂时领先 3 个百分点，ViT 还没有得到一次改进机会。":"Both policies see the same drafts. ResNet leads by 3 percentage points. Neither policy has tried to improve ViT yet.","贪心搜索继续改 ResNet。另一边先选中了探索较少的重写策略，接着改它生成的 ViT。一次实验后，领先者换了。":"Greedy search tunes ResNet. The other policy picks a less explored rewrite strategy and revisits its ViT draft. The lead changes hands.","贪心搜索把 ResNet 提到 86%。另一边试了新的 ViT 训练配方，只得到 83%，目前最好的仍是原来的 ResNet。":"Greedy search lifts ResNet to 86%. The new ViT recipe reaches only 83%, so the other policy still prefers the original ResNet.","左侧继续微调学习率调度器，增加 0.2 个百分点。右侧沿 ViT 分支加入数据增强，得到 91%。":"Tuning the schedule gains 0.2 points on the left. On the right, augmenting the training data takes ViT to 91%.","即使加入数据增强，ViT 也只到 84%。多策略搜索花了两次机会，手里最好的代码仍是 85% 的 ResNet。":"ViT reaches 84% with augmentation. After spending two trials on that branch, the best code under the second policy is still the 85% ResNet.","第 5 步从全局最佳的 ViT（91%）分叉，换精细调优策略得到 93%。换了修改代码的方式，保留了 ViT 架构。":"At step 5, the second policy forks its best code, the 91% ViT. A specialist tunes the same architecture to 93%.","第 5 步从全局最佳的 ResNet（85%）分叉，调到 85.8%。两次探索占用了预算，最终比贪心搜索低 0.5 个百分点。":"At step 5, the second policy forks its best code, the 85% ResNet, and tunes it to 85.8%. With two trials spent on ViT, it finishes 0.5 points behind greedy search.","CNN / ViT 示例 · 下一次实验跑什么？":"CNN / ViT example · Which experiment comes next?","图像分类示例 · 验证准确率为假设值":"Illustrative image classification · Hypothetical validation accuracies","ResNet 85%，ViT 82%，下一步改谁？":"ResNet at 85%, ViT at 82%. Which gets the next trial?","两种搜索从同一份 CNN 代码出发，各有五次实验。前两次生成相同的草稿，后三次怎么分？":"Both policies start from one CNN and try ResNet and ViT. Each has five trials, excluding the initial CNN.","选择假设情形":"Choose a scenario","ViT 反超":"ViT overtakes","ViT 未反超":"ViT falls short","已用实验次数":"Trials used","已用次数":"Trials","ResNet":"ResNet","ViT":"ViT","贪心搜索":"Greedy search","多策略搜索":"Strategy arms","最佳":"Best","如果 ResNet 还有一个 84% 的分支呢？":"What if ResNet also has an 84% branch?","这里额外跑了一次数据增强，得到 84%。在这些候选中，贪心规则会从 86.3% 的代码继续改。多策略搜索还要看每份代码属于哪种策略、这种策略已经尝试过多少次。仅凭这棵树的准确率，无法确定它下一步选谁。":"This tree includes one extra augmentation trial at 84%. Greedy search continues from 86.3%. To reason about the bandit policy we also need the strategy labels and how often each strategy was tried. The accuracies alone cannot tell us its next choice.","外层究竟改了什么？":"What does the outer loop change?","外层把“取当前最高分的代码”改成“先选改写策略，再取该策略下最高分的代码”。内层读到实验结果后，才决定具体改哪份草稿。这里的 ResNet 和 ViT 是候选架构，策略臂指的是激进重写、精细调优等改写方式。":"The outer loop replaces “pick the best code” with “pick an editing strategy, then its best code.” The inner agent decides which draft to edit as results come in. ResNet and ViT are architectures. The arms are editing strategies such as aggressive rewriting or specialist tuning.","论文里的 AIDE₈₅ 主要用 UCB1 选策略，30% 的步骤改按各策略最佳分数的 softmax 采样。每隔五步，从全局最佳代码换策略分叉。虚线标出了这一步。图中路径预先设定，只演示规则可能产生的选择。":"AIDE₈₅ usually uses UCB1 to choose an arm. On 30% of steps it samples from a softmax over the best scores per arm. Every fifth step, it forks the best code under another strategy, shown by the dashed line. These paths are scripted illustrations of possible choices.","这棵树只涉及单题的公开反馈。外层评价的是研究程序，需要汇总它在多道题、多次运行中所提交解的隐藏成绩。论文图 5 展示的是同一道 ALE-Bench 算法题上的搜索树。":"This tree shows public feedback on one task. The outer loop evaluates a research program by averaging private scores across tasks and runs. Figure 5 in the paper shows searches on a single ALE-Bench algorithmic task.","AIDE² 原文 §3.5 · 图 5 ↗":"AIDE² §3.5 · Figure 5 ↗"}, pictures={};
 const attrList=['alt','title','placeholder','aria-label','aria-description','aria-valuetext'];
 const hasHan=s=>/[\u3400-\u9fff]/.test(s);
 const memo=new WeakMap();
