@@ -85,8 +85,8 @@ EXTERNAL = [  # community-contributed, hosted elsewhere
 
 BLOGS = [
     dict(cn="RSI 为什么应当被视作基础建设？", en="Why Treat RSI as Infrastructure?",
-         tags="递归自我改进 · Harness · AutoData · AutoTraining · AutoInfra · 24 页交互演示",
-         tags_en="Recursive self-improvement · Harness · AutoData · AutoTraining · AutoInfra · 24 interactive slides",
+         tags="递归自我改进 · Harness · AutoData · AutoTraining · AutoInfra · 28 页交互演示",
+         tags_en="Recursive self-improvement · Harness · AutoData · AutoTraining · AutoInfra · 28 interactive slides",
          file="blogs/rsi_as_infrastructure.html", bilingual=True, notes="blogs/rsi/index.html"),
     dict(cn="NVIDIA Cosmos 3 — MoT 架构深度导读", en="NVIDIA Cosmos 3 — MoT Architecture Deep-Dive",
          tags="omnimodal world model · Mixture-of-Transformers · 138 页技术报告走读", tags_en="omnimodal world model · Mixture-of-Transformers · a walk through the 138-page report", file="blogs/cosmos3_mot_guide.html"),
