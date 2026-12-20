@@ -753,6 +753,20 @@ html[lang=en] .lab-rl .tr-timeline text{font-size:9px}
  html[lang=en] :is(.lab-sft,.lab-rl) .tr-jumps button{font-size:11px}
 }
 
+</style><style>
+html.opening body{visibility:hidden}
+html.opening::before{content:"";position:fixed;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#23655d 35%,#dedcd2 35%);background-size:180% 100%;animation:reading 1s ease-in-out alternate infinite}
+@keyframes reading{to{background-position:100% 0}}
+@media(prefers-reduced-motion:reduce){html.opening::before{animation:none}}
+</style>
+<script>
+document.documentElement.classList.add('opening');
+document.addEventListener('DOMContentLoaded',()=>document.documentElement.classList.remove('opening'),{once:true});
+</script>
+<style>
+#reader[aria-busy=true] iframe{visibility:hidden}
+#reader[aria-busy=true]::after{position:absolute;top:32%;align-self:center;color:var(--teal);font:15px var(--sans);content:"正在加载…"}
+html[lang=en] #reader[aria-busy=true]::after{content:"Loading…"}
 </style></head><body id="top">
 <div class="progress"></div>
 <div class="wrap">
@@ -1389,7 +1403,8 @@ LAB.scale = function (el) {
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const parseNode=s=>JSON.parse($('#'+s).textContent);
 const DB=parseNode('db'), titles=parseNode('titles');
-const present=$('#present'), stage=$('#stage'), reader=$('#reader'), frame=$('iframe',reader);
+const present=$('#present'), stage=$('#stage'), reader=$('#reader');
+let frame=$('iframe',reader);
 
 const colors=['#226e68','#ad4b34'];
 const outline=$('#outline'),docKeys=Object.keys(titles);
@@ -1414,7 +1429,11 @@ function openNote(k,mode='brief'){
  const url='rsi/'+(mode==='full'?k+'_Reading_Note.html':'brief/'+k+'.html')+
   '?lang='+(document.documentElement.lang==='en'?'en':'zh');
  $('#open-note').href=url;
- frame.contentWindow.location.replace(new URL(url,location.href).href);
+ reader.setAttribute('aria-busy','true');
+ const nextFrame=frame.cloneNode(false);
+ nextFrame.src=url;
+ frame.replaceWith(nextFrame);
+ frame=nextFrame;
  if(!reader.open)reader.showModal();
  reader.scrollTop=0;
 }
@@ -2515,7 +2534,14 @@ function switchLanguage(en,save){
 if(inFrame)window.addEventListener('message',evt=>{
  if(evt.source===parent&&evt.data?.type==='aris-seminar-language'&&english!==(evt.data.language==='en'))switchLanguage(evt.data.language==='en',false);
 });
-if(app==='article')document.querySelector('#reader iframe').addEventListener('load',updateFrame);
+if(app==='article'){
+ const reader=document.getElementById('reader');
+ reader.addEventListener('load',event=>{
+  if(event.target!==reader.querySelector('iframe'))return;
+  updateFrame();
+  reader.removeAttribute('aria-busy');
+ },true);
+}
 window.seminarLanguage=()=>english?'en':'zh';
 switchLanguage(getPreferred(),false);
 })();

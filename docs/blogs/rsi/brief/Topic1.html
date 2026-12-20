@@ -138,7 +138,17 @@ html body:has(.lang-toggle.standalone) :is(.layout,.main){min-width:0}
 html body:has(.lang-toggle.standalone)>small:first-of-type{padding-right:82px;display:inline-block}
 html body:has(.lang-toggle.standalone) header>.label{padding-right:82px}
 </style><style>.backlinks{display:flex;gap:12px;margin:0 0 14px;font:600 13px/1.6 system-ui;color:#23655d}.backlinks a{color:inherit;text-decoration:none}.backlinks a:hover{text-decoration:underline}
-html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script></head><body><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div><small>专题　 /　 01</small><h1>从一项自动化实验到递归改进</h1><nav><a href="#先确认下一轮接手了什么">先确认下一轮接手了什么</a><a href="#为什么复测需要两套历史">为什么复测需要两套历史</a><a href="#下一次把模型放在哪个角色">下一次把模型放在哪个角色</a></nav><h2 id="先确认下一轮接手了什么">先确认下一轮接手了什么</h2>
+html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script><style>
+html.opening body{visibility:hidden}
+html.opening::before{content:"";position:fixed;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#23655d 35%,#dedcd2 35%);background-size:180% 100%;animation:reading 1s ease-in-out alternate infinite}
+@keyframes reading{to{background-position:100% 0}}
+@media(prefers-reduced-motion:reduce){html.opening::before{animation:none}}
+</style>
+<script>
+document.documentElement.classList.add('opening');
+document.addEventListener('DOMContentLoaded',()=>document.documentElement.classList.remove('opening'),{once:true});
+</script>
+</head><body><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div><small>专题　 /　 01</small><h1>从一项自动化实验到递归改进</h1><nav><a href="#先确认下一轮接手了什么">先确认下一轮接手了什么</a><a href="#为什么复测需要两套历史">为什么复测需要两套历史</a><a href="#下一次把模型放在哪个角色">下一次把模型放在哪个角色</a></nav><h2 id="先确认下一轮接手了什么">先确认下一轮接手了什么</h2>
 <p>把“下一轮”拆成两个不同的时间尺度。一道新任务到来时，模型可以接手脚本、搜索策略和错误分析。一次模型训练完成时，研究系统还可以接手新的权重、能够重放的数据以及更便宜的推理路径。两者都会让实验更有价值，支持的结论也有所不同。</p>
 <div class="table-wrap"><table><thead><tr><th style="text-align:left">观察到的结果</th><th style="text-align:left">直接支持的判断</th><th style="text-align:left">再向前一步</th></tr></thead><tbody><tr><td style="text-align:left">固定模型，换程序后任务得分更高</td><td style="text-align:left">执行策略改善</td><td style="text-align:left">换任务与执行模型</td></tr><tr><td style="text-align:left">固定基座，训练后留出集变好</td><td style="text-align:left">训练干预有用</td><td style="text-align:left">新模型接手研究</td></tr><tr><td style="text-align:left">固定实验，周转时间缩短</td><td style="text-align:left">研究成本下降</td><td style="text-align:left">新增预算换来哪些有效实验</td></tr><tr><td style="text-align:left">新模型接手研究，同预算找到更好方案</td><td style="text-align:left">研究能力有迁移</td><td style="text-align:left">再把方案用于下一代训练</td></tr></tbody></table></div>
 <h2 id="为什么复测需要两套历史">为什么复测需要两套历史</h2>

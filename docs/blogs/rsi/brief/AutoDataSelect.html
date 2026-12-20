@@ -122,7 +122,17 @@ html body:has(.lang-toggle.standalone) :is(.layout,.main){min-width:0}
 html body:has(.lang-toggle.standalone)>small:first-of-type{padding-right:82px;display:inline-block}
 html body:has(.lang-toggle.standalone) header>.label{padding-right:82px}
 </style><style>.backlinks{display:flex;gap:12px;margin:0 0 14px;font:600 13px/1.6 system-ui;color:#23655d}.backlinks a{color:inherit;text-decoration:none}.backlinks a:hover{text-decoration:underline}
-html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script></head><body><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div><small>DATA　 /　 05</small><h1>AutoData · 预训练选数｜搜索一段选数程序，再用代理训练检验</h1><nav><a href="#程序空间替代固定规则">程序空间替代固定规则</a><a href="#关键对照和跨尺度边界">关键对照和跨尺度边界</a><a href="#复现还有一个具体缺口">复现还有一个具体缺口</a></nav><h2 id="程序空间替代固定规则">程序空间替代固定规则</h2>
+html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script><style>
+html.opening body{visibility:hidden}
+html.opening::before{content:"";position:fixed;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#23655d 35%,#dedcd2 35%);background-size:180% 100%;animation:reading 1s ease-in-out alternate infinite}
+@keyframes reading{to{background-position:100% 0}}
+@media(prefers-reduced-motion:reduce){html.opening::before{animation:none}}
+</style>
+<script>
+document.documentElement.classList.add('opening');
+document.addEventListener('DOMContentLoaded',()=>document.documentElement.classList.remove('opening'),{once:true});
+</script>
+</head><body><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div><small>DATA　 /　 05</small><h1>AutoData · 预训练选数｜搜索一段选数程序，再用代理训练检验</h1><nav><a href="#程序空间替代固定规则">程序空间替代固定规则</a><a href="#关键对照和跨尺度边界">关键对照和跨尺度边界</a><a href="#复现还有一个具体缺口">复现还有一个具体缺口</a></nav><h2 id="程序空间替代固定规则">程序空间替代固定规则</h2>
 <p>研究者在 ClimbMix 的 553.16M 篇英语文档上搜索可执行选择函数，固定预算为 14,374,266 篇。Agent 可以组合词法、类别和困惑度等特征，修改随机骨架、分层和竞争规则。候选子集经过 125M 代理模型的真实预训练，再把 val-bpb 或 CORE 反馈给下一轮。被优化的是训练数据选择程序，已有工具轨迹的改写与清洗并未在实验中研究。</p>
 <h2 id="关键对照和跨尺度边界">关键对照和跨尺度边界</h2>
 <p>主表固定各方法的全局文档预算，再按规模抽样训练，报告三个 seed。val-bpb 最佳配方在 125M 上得到 0.9475，随机为 0.9484，但到 1.3B 时随机的 0.7055 优于两种 AutoData 配方。CORE 部分均值提升未达统计显著。因此小代理确实找到有用规则，同时也给出迁移的边界。搜索中的四个随机种子 与主表三个随机种子 是两套协议，不能把它们当作七次独立重跑。</p>

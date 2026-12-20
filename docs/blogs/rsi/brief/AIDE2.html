@@ -122,7 +122,17 @@ html body:has(.lang-toggle.standalone) :is(.layout,.main){min-width:0}
 html body:has(.lang-toggle.standalone)>small:first-of-type{padding-right:82px;display:inline-block}
 html body:has(.lang-toggle.standalone) header>.label{padding-right:82px}
 </style><style>.backlinks{display:flex;gap:12px;margin:0 0 14px;font:600 13px/1.6 system-ui;color:#23655d}.backlinks a{color:inherit;text-decoration:none}.backlinks a:hover{text-decoration:underline}
-html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script></head><body><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div><small>HARNESS　 /　 03</small><h1>AIDE²｜改进后的程序能否接手下一轮研究</h1><nav><a href="#一次程序修改如何获得分数">一次程序修改如何获得分数</a><a href="#接手外层研究会怎样">接手外层研究会怎样</a><a href="#公开反馈和最终表现会分开">公开反馈和最终表现会分开</a></nav><h2 id="一次程序修改如何获得分数">一次程序修改如何获得分数</h2>
+html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script><style>
+html.opening body{visibility:hidden}
+html.opening::before{content:"";position:fixed;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#23655d 35%,#dedcd2 35%);background-size:180% 100%;animation:reading 1s ease-in-out alternate infinite}
+@keyframes reading{to{background-position:100% 0}}
+@media(prefers-reduced-motion:reduce){html.opening::before{animation:none}}
+</style>
+<script>
+document.documentElement.classList.add('opening');
+document.addEventListener('DOMContentLoaded',()=>document.documentElement.classList.remove('opening'),{once:true});
+</script>
+</head><body><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div><small>HARNESS　 /　 03</small><h1>AIDE²｜改进后的程序能否接手下一轮研究</h1><nav><a href="#一次程序修改如何获得分数">一次程序修改如何获得分数</a><a href="#接手外层研究会怎样">接手外层研究会怎样</a><a href="#公开反馈和最终表现会分开">公开反馈和最终表现会分开</a></nav><h2 id="一次程序修改如何获得分数">一次程序修改如何获得分数</h2>
 <p>内层研究 Agent 在固定预算下改进任务程序。它能查看公开反馈，最终提交一个解。外层把多个任务的隐藏成绩汇成这版 Agent 的等级，决定是否保留改动。主运行中，外层由人工设计的 AIDE 配合 Opus 4.7 提议，内层使用 Gemini 3 Flash。八天里 99 份提案有七份成为新的最佳，等级从 0.703 升到 0.778。（PDF 第 3–6 页）</p>
 <figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1356/783" loading="lazy" src="../figures/AIDE2_fig7_p11.png" alt="原图 7，PDF 第 11 页。两组各三条 50 步轨迹，起点是相同的 AIDE₄₇ 源码。阴影覆盖三次运行的最小值到最大值。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 7，PDF 第 11 页。两组各三条 50 步轨迹，起点是相同的 AIDE₄₇ 源码。阴影覆盖三次运行的最小值到最大值。</figcaption></figure>
 <h2 id="接手外层研究会怎样">接手外层研究会怎样</h2>

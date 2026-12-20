@@ -138,7 +138,17 @@ html body:has(.lang-toggle.standalone) :is(.layout,.main){min-width:0}
 html body:has(.lang-toggle.standalone)>small:first-of-type{padding-right:82px;display:inline-block}
 html body:has(.lang-toggle.standalone) header>.label{padding-right:82px}
 </style><style>.backlinks{display:flex;gap:12px;margin:0 0 14px;font:600 13px/1.6 system-ui;color:#23655d}.backlinks a{color:inherit;text-decoration:none}.backlinks a:hover{text-decoration:underline}
-html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script></head><body><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div><small>专题　 /　 06</small><h1>重筛、补采、改写，怎样判断哪一步有用</h1><nav><a href="#一个递进实验能解释到哪里">一个递进实验能解释到哪里</a><a href="#防止预算和评估一起漂移">防止预算和评估一起漂移</a><a href="#哪些材料应该交给下一轮">哪些材料应该交给下一轮</a></nav><h2 id="一个递进实验能解释到哪里">一个递进实验能解释到哪里</h2>
+html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script><style>
+html.opening body{visibility:hidden}
+html.opening::before{content:"";position:fixed;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#23655d 35%,#dedcd2 35%);background-size:180% 100%;animation:reading 1s ease-in-out alternate infinite}
+@keyframes reading{to{background-position:100% 0}}
+@media(prefers-reduced-motion:reduce){html.opening::before{animation:none}}
+</style>
+<script>
+document.documentElement.classList.add('opening');
+document.addEventListener('DOMContentLoaded',()=>document.documentElement.classList.remove('opening'),{once:true});
+</script>
+</head><body><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div><small>专题　 /　 06</small><h1>重筛、补采、改写，怎样判断哪一步有用</h1><nav><a href="#一个递进实验能解释到哪里">一个递进实验能解释到哪里</a><a href="#防止预算和评估一起漂移">防止预算和评估一起漂移</a><a href="#哪些材料应该交给下一轮">哪些材料应该交给下一轮</a></nav><h2 id="一个递进实验能解释到哪里">一个递进实验能解释到哪里</h2>
 <p>正文的 A、B、C、D 四组依次增加干预。相邻差值有条件。C−B 估计的是已经重筛之后再补采的价值。若下一批数据没有重筛，就不能直接套用这个结论。要检验两项干预能否彼此替代，可以另做下面的二乘二实验。</p>
 <div class="table-wrap"><table><thead><tr><th style="text-align:left">数据处理</th><th style="text-align:left">不补采</th><th style="text-align:left">等量替换为新采轨迹</th></tr></thead><tbody><tr><td style="text-align:left">原规则</td><td style="text-align:left">旧规则，旧数据</td><td style="text-align:left">旧规则，混入新轨迹</td></tr><tr><td style="text-align:left">修订规则</td><td style="text-align:left">新规则，旧数据</td><td style="text-align:left">新规则，混入新轨迹</td></tr></tbody></table></div>
 <p>每行先做右减左，再比较这两个差值。若新规则下补采增益很小，旧规则下补采增益很大，一种解释是重筛已经找回了补采能提供的监督。验证这个解释还需看两批样本覆盖的错误类型是否重叠。</p>

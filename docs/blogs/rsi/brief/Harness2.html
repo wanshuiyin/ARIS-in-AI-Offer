@@ -122,7 +122,17 @@ html body:has(.lang-toggle.standalone) :is(.layout,.main){min-width:0}
 html body:has(.lang-toggle.standalone)>small:first-of-type{padding-right:82px;display:inline-block}
 html body:has(.lang-toggle.standalone) header>.label{padding-right:82px}
 </style><style>.backlinks{display:flex;gap:12px;margin:0 0 14px;font:600 13px/1.6 system-ui;color:#23655d}.backlinks a{color:inherit;text-decoration:none}.backlinks a:hover{text-decoration:underline}
-html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script></head><body><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div><small>HARNESS　 /　 02</small><h1>Harness²｜怎样把上一题的经验用到下一题</h1><nav><a href="#两层程序与两种时间尺度">两层程序与两种时间尺度</a><a href="#什么对照最能说明方法">什么对照最能说明方法</a><a href="#为什么仍会选错">为什么仍会选错</a></nav><h2 id="两层程序与两种时间尺度">两层程序与两种时间尺度</h2>
+html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script><style>
+html.opening body{visibility:hidden}
+html.opening::before{content:"";position:fixed;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#23655d 35%,#dedcd2 35%);background-size:180% 100%;animation:reading 1s ease-in-out alternate infinite}
+@keyframes reading{to{background-position:100% 0}}
+@media(prefers-reduced-motion:reduce){html.opening::before{animation:none}}
+</style>
+<script>
+document.documentElement.classList.add('opening');
+document.addEventListener('DOMContentLoaded',()=>document.documentElement.classList.remove('opening'),{once:true});
+</script>
+</head><body><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div><small>HARNESS　 /　 02</small><h1>Harness²｜怎样把上一题的经验用到下一题</h1><nav><a href="#两层程序与两种时间尺度">两层程序与两种时间尺度</a><a href="#什么对照最能说明方法">什么对照最能说明方法</a><a href="#为什么仍会选错">为什么仍会选错</a></nav><h2 id="两层程序与两种时间尺度">两层程序与两种时间尺度</h2>
 <p>Harness² 把当前执行程序 H 与指导修改的程序 R 分开。每题先实跑参考，再由通用流程与领域知识两个角色各提修改，候选都在同题执行，组合器根据 diff 与行为证据产出继任程序并再次运行。题后把组件和有支持的改进经验写入库，下一题仍从共同 H₀开始，按需复制和验证旧组件。（PDF 第 4–7 页）</p>
 <figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1356/620" loading="lazy" src="../figures/Harness2_fig3_p5.png" alt="原图 3，PDF 第 5 页。左侧任务内改进，右侧任务后归纳，库内经验影响下一题如何适配。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 3，PDF 第 5 页。左侧任务内改进，右侧任务后归纳，库内经验影响下一题如何适配。</figcaption></figure>
 <h2 id="什么对照最能说明方法">什么对照最能说明方法</h2>

@@ -138,7 +138,17 @@ html body:has(.lang-toggle.standalone) :is(.layout,.main){min-width:0}
 html body:has(.lang-toggle.standalone)>small:first-of-type{padding-right:82px;display:inline-block}
 html body:has(.lang-toggle.standalone) header>.label{padding-right:82px}
 </style><style>.backlinks{display:flex;gap:12px;margin:0 0 14px;font:600 13px/1.6 system-ui;color:#23655d}.backlinks a{color:inherit;text-decoration:none}.backlinks a:hover{text-decoration:underline}
-html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script></head><body><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div><small>专题　 /　 04</small><h1>三种比法，三个不同的训练结论</h1><nav><a href="#轮次相同和时间相同">轮次相同和时间相同</a><a href="#训练步数相同和走到同一位置">训练步数相同和走到同一位置</a><a href="#判断应该把预算给谁">判断应该把预算给谁</a></nav><h2 id="轮次相同和时间相同">轮次相同和时间相同</h2>
+html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script><style>
+html.opening body{visibility:hidden}
+html.opening::before{content:"";position:fixed;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#23655d 35%,#dedcd2 35%);background-size:180% 100%;animation:reading 1s ease-in-out alternate infinite}
+@keyframes reading{to{background-position:100% 0}}
+@media(prefers-reduced-motion:reduce){html.opening::before{animation:none}}
+</style>
+<script>
+document.documentElement.classList.add('opening');
+document.addEventListener('DOMContentLoaded',()=>document.documentElement.classList.remove('opening'),{once:true});
+</script>
+</head><body><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div><small>专题　 /　 04</small><h1>三种比法，三个不同的训练结论</h1><nav><a href="#轮次相同和时间相同">轮次相同和时间相同</a><a href="#训练步数相同和走到同一位置">训练步数相同和走到同一位置</a><a href="#判断应该把预算给谁">判断应该把预算给谁</a></nav><h2 id="轮次相同和时间相同">轮次相同和时间相同</h2>
 <p>AutoSFT 图 8 里，研究者可以把一部分时间花在检查训练数据上，也可以把这段时间用来多做实验。看前 30 轮是在比较每次选择下一份配方的质量。走到相同时间上限，则要给额外的分析工作计入成本。</p>
 <div class="table-wrap"><table><thead><tr><th style="text-align:left">口径</th><th style="text-align:left">基础组</th><th style="text-align:left">分析组</th><th style="text-align:left">分析组优势</th></tr></thead><tbody><tr><td style="text-align:left">前 30 轮最佳</td><td style="text-align:left">60.60</td><td style="text-align:left">67.10</td><td style="text-align:left">6.50 个百分点</td></tr><tr><td style="text-align:left">用满相同时间</td><td style="text-align:left">62.35</td><td style="text-align:left">67.10</td><td style="text-align:left">4.75 个百分点</td></tr></tbody></table></div>
 <p>基础组多跑的二十轮把差距缩小了 1.75 个百分点。两行复用的是同一次搜索中的结果，不能将它们当作两次独立复现。即使时间相同，多个分析角色的总调用费也可能不同。</p>

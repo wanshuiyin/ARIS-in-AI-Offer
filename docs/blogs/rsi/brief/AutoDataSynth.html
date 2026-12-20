@@ -122,7 +122,17 @@ html body:has(.lang-toggle.standalone) :is(.layout,.main){min-width:0}
 html body:has(.lang-toggle.standalone)>small:first-of-type{padding-right:82px;display:inline-block}
 html body:has(.lang-toggle.standalone) header>.label{padding-right:82px}
 </style><style>.backlinks{display:flex;gap:12px;margin:0 0 14px;font:600 13px/1.6 system-ui;color:#23655d}.backlinks a{color:inherit;text-decoration:none}.backlinks a:hover{text-decoration:underline}
-html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script></head><body><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div><small>DATA　 /　 06</small><h1>Meta Autodata｜什么样的合成题更有利于学习</h1><nav><a href="#让真实作答决定怎样改题">让真实作答决定怎样改题</a><a href="#等量训练与外部验证">等量训练与外部验证</a><a href="#外层改进还缺哪一步">外层改进还缺哪一步</a></nav><h2 id="让真实作答决定怎样改题">让真实作答决定怎样改题</h2>
+html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script><style>
+html.opening body{visibility:hidden}
+html.opening::before{content:"";position:fixed;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#23655d 35%,#dedcd2 35%);background-size:180% 100%;animation:reading 1s ease-in-out alternate infinite}
+@keyframes reading{to{background-position:100% 0}}
+@media(prefers-reduced-motion:reduce){html.opening::before{animation:none}}
+</style>
+<script>
+document.documentElement.classList.add('opening');
+document.addEventListener('DOMContentLoaded',()=>document.documentElement.classList.remove('opening'),{once:true});
+</script>
+</head><body><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div><small>DATA　 /　 06</small><h1>Meta Autodata｜什么样的合成题更有利于学习</h1><nav><a href="#让真实作答决定怎样改题">让真实作答决定怎样改题</a><a href="#等量训练与外部验证">等量训练与外部验证</a><a href="#外层改进还缺哪一步">外层改进还缺哪一步</a></nav><h2 id="让真实作答决定怎样改题">让真实作答决定怎样改题</h2>
 <p>Autodata 把造题、强弱 solver 测试、逐项评审和反馈重写组成循环。CS 论文题最初太容易，反馈把问题从概括和回忆推进到论文内部推理。法律题最初却太难，弱模型多次回答全得零，GRPO 缺少组内相对奖励。两种领域的改动方向相反，目标都是给当前模型提供更可利用的训练信号。生成器、主 agent 与主要评审使用 Kimi-K2.6，弱模型为 Qwen3.5-4B，强模型为 397B-A17B。</p>
 <h2 id="等量训练与外部验证">等量训练与外部验证</h2>
 <p>CS 用等量约 1.3k 样本比较两组 GRPO。在较难 Agentic 测试上，mean@3 为 0.632，CoT 训练为 0.500。较易 CoT 测试也有优势。法律用各 2.8k 题，外部 PRBench-Legal 在 GPT-5 评分下为 0.441，对照 0.377。同一输出用 Kimi 重评保留排序，但这不等于多次独立训练重跑。科学外部 2113 题的 avg@8 只提高 1.04 个百分点，pass@8 并未全面领先。</p>

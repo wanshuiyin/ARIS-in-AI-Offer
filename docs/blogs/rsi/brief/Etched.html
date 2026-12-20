@@ -122,7 +122,17 @@ html body:has(.lang-toggle.standalone) :is(.layout,.main){min-width:0}
 html body:has(.lang-toggle.standalone)>small:first-of-type{padding-right:82px;display:inline-block}
 html body:has(.lang-toggle.standalone) header>.label{padding-right:82px}
 </style><style>.backlinks{display:flex;gap:12px;margin:0 0 14px;font:600 13px/1.6 system-ui;color:#23655d}.backlinks a{color:inherit;text-decoration:none}.backlinks a:hover{text-decoration:underline}
-html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script></head><body><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div><small>INFRA　 /　 11</small><h1>OpenAI × Etched｜四张图用了哪四个分母</h1><nav><a href="#一次从零开发三次优化已有实现">一次从零开发，三次优化已有实现</a><a href="#额外十小时换来多少收益">额外十小时换来多少收益</a><a href="#怎样判断速度换来了正确的结果">怎样判断速度换来了正确的结果</a></nav><h2 id="一次从零开发三次优化已有实现">一次从零开发，三次优化已有实现</h2>
+html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script><style>
+html.opening body{visibility:hidden}
+html.opening::before{content:"";position:fixed;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#23655d 35%,#dedcd2 35%);background-size:180% 100%;animation:reading 1s ease-in-out alternate infinite}
+@keyframes reading{to{background-position:100% 0}}
+@media(prefers-reduced-motion:reduce){html.opening::before{animation:none}}
+</style>
+<script>
+document.documentElement.classList.add('opening');
+document.addEventListener('DOMContentLoaded',()=>document.documentElement.classList.remove('opening'),{once:true});
+</script>
+</head><body><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div><small>INFRA　 /　 11</small><h1>OpenAI × Etched｜四张图用了哪四个分母</h1><nav><a href="#一次从零开发三次优化已有实现">一次从零开发，三次优化已有实现</a><a href="#额外十小时换来多少收益">额外十小时换来多少收益</a><a href="#怎样判断速度换来了正确的结果">怎样判断速度换来了正确的结果</a></nav><h2 id="一次从零开发三次优化已有实现">一次从零开发，三次优化已有实现</h2>
 <p>Kimi K3 Gated MLA 从零实现，28 小时达到估算 roofline 的 97%。Kimi K3 2.8T 的 prefill 从工程师和 AI 已优化的版本出发，30 小时把每芯片吞吐再提高 14.21%。DeepSeek-V3.1 decode 在并发 1、16、256 下分别提高 27%、49%、116%。Kimi KDA 内核的最后一个记录在第 43 小时，服务并发为 8，比工程师基线提高 21.25%。这里并发数指同时服务的请求数。</p>
 <figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1472/842" loading="lazy" src="../figures/Etched_1.png" alt="官网第 2 图，根据网页 21 条原始记录重绘。纵轴是 prefill 吞吐相对已有实现的增量。" onclick="openLightbox(this.src, this.alt)"><figcaption>官网第 2 图，根据网页 21 条原始记录重绘。纵轴是 prefill 吞吐相对已有实现的增量。</figcaption></figure>
 <h2 id="额外十小时换来多少收益">额外十小时换来多少收益</h2>

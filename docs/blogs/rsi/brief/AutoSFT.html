@@ -122,7 +122,17 @@ html body:has(.lang-toggle.standalone) :is(.layout,.main){min-width:0}
 html body:has(.lang-toggle.standalone)>small:first-of-type{padding-right:82px;display:inline-block}
 html body:has(.lang-toggle.standalone) header>.label{padding-right:82px}
 </style><style>.backlinks{display:flex;gap:12px;margin:0 0 14px;font:600 13px/1.6 system-ui;color:#23655d}.backlinks a{color:inherit;text-decoration:none}.backlinks a:hover{text-decoration:underline}
-html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script></head><body><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div><small>TRAINING　 /　 07</small><h1>AutoSFT｜让数据干预成为研究对象</h1><nav><a href="#方法怎样工作">方法怎样工作</a><a href="#关键对照支持什么">关键对照支持什么</a><a href="#限度和研究意义">限度和研究意义</a></nav><h2 id="方法怎样工作">方法怎样工作</h2>
+html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script><style>
+html.opening body{visibility:hidden}
+html.opening::before{content:"";position:fixed;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#23655d 35%,#dedcd2 35%);background-size:180% 100%;animation:reading 1s ease-in-out alternate infinite}
+@keyframes reading{to{background-position:100% 0}}
+@media(prefers-reduced-motion:reduce){html.opening::before{animation:none}}
+</style>
+<script>
+document.documentElement.classList.add('opening');
+document.addEventListener('DOMContentLoaded',()=>document.documentElement.classList.remove('opening'),{once:true});
+</script>
+</head><body><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div><small>TRAINING　 /　 07</small><h1>AutoSFT｜让数据干预成为研究对象</h1><nav><a href="#方法怎样工作">方法怎样工作</a><a href="#关键对照支持什么">关键对照支持什么</a><a href="#限度和研究意义">限度和研究意义</a></nav><h2 id="方法怎样工作">方法怎样工作</h2>
 <p>AutoSFT 固定 Qwen3-1.7B-Base 与训练器，每轮从同一基座重训，变化只发生在数据池和配方。meta 决定训练什么，executor 运行训练与评估，四个分析者分别读数据、失败、学习动态和历史。合成者为样本不足的能力补充数据，经过程序约束、语义审阅和文字去重后入池，是否训练仍由 meta 选择。这里跨轮积累的是研究经验，模型权重没有逐轮继承。（§2–4）</p>
 <figure class="paper-fig"><img decoding="async" style="aspect-ratio:auto 1340/526" loading="lazy" src="../figures/AutoSFT_fig8.png" alt="原图 8，PDF 第 9 页。相同前 30 轮最佳 IFEval 为 67.10 对 60.60，但两配置在相同时间内完成的轮数不同。" onclick="openLightbox(this.src, this.alt)"><figcaption>原图 8，PDF 第 9 页。相同前 30 轮最佳 IFEval 为 67.10 对 60.60，但两配置在相同时间内完成的轮数不同。</figcaption></figure>
 <h2 id="关键对照支持什么">关键对照支持什么</h2>

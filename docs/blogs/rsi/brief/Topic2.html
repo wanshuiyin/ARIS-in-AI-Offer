@@ -138,7 +138,17 @@ html body:has(.lang-toggle.standalone) :is(.layout,.main){min-width:0}
 html body:has(.lang-toggle.standalone)>small:first-of-type{padding-right:82px;display:inline-block}
 html body:has(.lang-toggle.standalone) header>.label{padding-right:82px}
 </style><style>.backlinks{display:flex;gap:12px;margin:0 0 14px;font:600 13px/1.6 system-ui;color:#23655d}.backlinks a{color:inherit;text-decoration:none}.backlinks a:hover{text-decoration:underline}
-html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script></head><body><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div><small>专题　 /　 02</small><h1>三种 Harness 的预算该怎么对齐</h1><nav><a href="#找到一份程序要付几次钱">找到一份程序，要付几次钱</a><a href="#一次费用和反复费用">一次费用和反复费用</a><a href="#两次实验分别回答什么">两次实验分别回答什么</a></nav><h2 id="找到一份程序要付几次钱">找到一份程序，要付几次钱</h2>
+html[lang=en] .backlinks [lang=zh],html:not([lang=en]) .backlinks [lang=en],html.embedded .backlinks{display:none}</style><script>if(self!==top)document.documentElement.classList.add("embedded")</script><style>
+html.opening body{visibility:hidden}
+html.opening::before{content:"";position:fixed;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#23655d 35%,#dedcd2 35%);background-size:180% 100%;animation:reading 1s ease-in-out alternate infinite}
+@keyframes reading{to{background-position:100% 0}}
+@media(prefers-reduced-motion:reduce){html.opening::before{animation:none}}
+</style>
+<script>
+document.documentElement.classList.add('opening');
+document.addEventListener('DOMContentLoaded',()=>document.documentElement.classList.remove('opening'),{once:true});
+</script>
+</head><body><div class="backlinks" data-skip-lang>← <a href="../index.html"><span lang="zh">精读目录</span><span lang="en">Reading notes</span></a><a href="../../rsi_as_infrastructure.html"><span lang="zh">返回主文</span><span lang="en">Essay</span></a></div><small>专题　 /　 02</small><h1>三种 Harness 的预算该怎么对齐</h1><nav><a href="#找到一份程序要付几次钱">找到一份程序，要付几次钱</a><a href="#一次费用和反复费用">一次费用和反复费用</a><a href="#两次实验分别回答什么">两次实验分别回答什么</a></nav><h2 id="找到一份程序要付几次钱">找到一份程序，要付几次钱</h2>
 <p>Meta-Harness 可以把一次离线搜索得到的执行程序反复部署。Harness² 每遇到新任务还会在题内运行不同候选。AIDE² 给一次候选研究程序打分，需要启动一组内层搜索。只比较最后一次模型调用，会把这三笔账里最重要的部分遗漏。</p>
 <div class="table-wrap"><table><thead><tr><th style="text-align:left">工作</th><th style="text-align:left">事先付出的成本</th><th style="text-align:left">新任务上的成本</th></tr></thead><tbody><tr><td style="text-align:left">Meta-Harness</td><td style="text-align:left">多代程序搜索，保存与读取轨迹</td><td style="text-align:left">运行选出的程序</td></tr><tr><td style="text-align:left">Harness²</td><td style="text-align:left">积累可复用组件和修改经验</td><td style="text-align:left">参考执行、候选试跑、组合与选择</td></tr><tr><td style="text-align:left">AIDE²</td><td style="text-align:left">生成研究程序，并执行多次内层研究</td><td style="text-align:left">新程序在任务预算内分配搜索</td></tr></tbody></table></div>
 <h2 id="一次费用和反复费用">一次费用和反复费用</h2>
