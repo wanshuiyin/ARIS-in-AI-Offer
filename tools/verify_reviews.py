@@ -138,6 +138,11 @@ EXEMPTIONS = {
         "cross-model reviewed (5 rounds, Codex GPT-5.5 xhigh) but intentionally outside the "
         "audited /render-html pipeline (different template family). Figures © NVIDIA, used "
         "with attribution.",
+    "docs/blogs/editloop_dit.html":
+        "hand-authored bilingual method blog (EditLoop-DiT: Model Edit x Model Loop for "
+        "training-free rigid-body stabilization in Video DiTs, Case #42 on Wan2.1-T2V-14B) "
+        "— outside the audited /render-html pipeline; self-contained videos and crops under "
+        "docs/blogs/editloop_dit/.",
 }
 
 META_RE = re.compile(
