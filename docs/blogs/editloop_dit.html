@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="description" content="EditLoop-DiT: Training-free rigid-body stabilization in Video DiTs (Wan2.1-T2V-14B) via closed-form low-rank attn1 Model Edit (0 FFN) and paired RK2 + Per-Head XSA Model Loop (+0 extra denoising steps). Bilingual technical blog by Ruofeng Yang.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="EditLoop-DiT: Training-Free Rigid-Body Stabilization in Video DiTs (Model Edit × Model Loop)">
+<meta property="og:description" content="0 gradient steps · 9 closed-form rank-24 attn1 edits (0 FFN) × 5 paired RK2 + Per-Head XSA block loops (+0 extra denoising steps) on Wan2.1-T2V-14B.">
+<meta property="og:url" content="https://wanshuiyin.github.io/ARIS-in-AI-Offer/blogs/editloop_dit.html">
+<meta property="og:image" content="https://wanshuiyin.github.io/ARIS-in-AI-Offer/blogs/editloop_dit/editloop_dit_explainer_en_poster.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="EditLoop-DiT: Training-Free Video DiT Rigidity via Model Edit × Model Loop">
+<meta name="twitter:description" content="0 backprop · 0 FFN edits · +0 extra steps · +39.5% underwater rigid sharpness on Wan2.1-T2V-14B. Includes 39s 1080p explainer &amp; interactive 1×2 / 2×2 ablation.">
+<meta name="twitter:image" content="https://wanshuiyin.github.io/ARIS-in-AI-Offer/blogs/editloop_dit/editloop_dit_explainer_en_poster.jpg">
 <title>EditLoop-DiT：Model Edit × Model Loop 免训练修复视频 DiT 刚体撕裂 · Ruofeng Yang 杨若峰</title>
 
 <script>
@@ -459,40 +468,51 @@ main figure.fig-card img{cursor:zoom-in}
     <div class="stage-card" id="heroStage">
       <div class="stage-top">
         <div class="mode-tabs" role="tablist" aria-label="Comparison view">
-          <button type="button" class="mode-tab on" data-src="editloop_dit/pair_1x2_nopp_splitblock_ea_81f.mp4" data-mode="1x2" role="tab" aria-selected="true">
+          <button type="button" class="mode-tab on" data-src="editloop_dit/editloop_dit_explainer_zh_1080p.mp4" data-mode="explainer" role="tab" aria-selected="true">
+            <span class="zh">🎬 39s 原理拆解大片</span><span class="en">🎬 39s Explainer Video</span>
+          </button>
+          <button type="button" class="mode-tab" data-src="editloop_dit/pair_1x2_nopp_splitblock_ea_81f.mp4" data-mode="1x2" role="tab" aria-selected="false">
             <span class="zh">1×2 直观对比</span><span class="en">1×2 Direct Compare</span>
           </button>
           <button type="button" class="mode-tab" data-src="editloop_dit/quad_2x2_nopp_splitblock_ea_81f.mp4" data-mode="2x2" role="tab" aria-selected="false">
             <span class="zh">2×2 正交消融</span><span class="en">2×2 Orthogonal Ablation</span>
           </button>
         </div>
-        <span class="stage-hint"><span class="zh">快捷键：Space 播放/暂停 · ←/→ 逐帧 · F 全屏</span><span class="en">Keys: Space play/pause · ←/→ step · F fullscreen</span></span>
+        <span class="stage-hint"><span class="zh">快捷键：Space 播放/暂停 · ←/→ 跳转 · F 全屏</span><span class="en">Keys: Space play/pause · ←/→ step · F fullscreen</span></span>
       </div>
 
-      <video id="heroVideo" class="stage-video" loop muted autoplay playsinline preload="auto"
-        src="editloop_dit/pair_1x2_nopp_splitblock_ea_81f.mp4"></video>
+      <video id="heroVideo" class="stage-video" loop muted autoplay playsinline preload="auto"></video>
 
       <div class="ctrl-bar">
         <div class="ctrl-row">
-          <button type="button" class="cbtn" id="playBtn"><span class="zh">⏸ 暂停</span><span class="en">⏸ Pause</span></button>
+          <button type="button" class="cbtn" id="playBtn"><span class="zh">▶ 播放</span><span class="en">▶ Play</span></button>
           <button type="button" class="cbtn" id="replayBtn"><span class="zh">↺ 重播</span><span class="en">↺ Replay</span></button>
           <select id="speedSel" class="spd-sel" aria-label="Playback speed">
             <option value="1">1.0×</option>
             <option value="0.5">0.5×</option>
             <option value="0.25">0.25×</option>
           </select>
-          <span class="frame-readout" id="frameReadout">f00 / 80 · 0.00s</span>
-          <input type="range" id="frameScrub" class="scrub" min="0" max="80" step="1" value="0" aria-label="Frame scrubber">
+          <span class="frame-readout" id="frameReadout">00.0s / 39.0s</span>
+          <input type="range" id="frameScrub" class="scrub" min="0" max="390" step="1" value="0" aria-label="Video scrubber">
           <button type="button" class="cbtn" id="fsBtn"><span class="zh">⛶ 全屏</span><span class="en">⛶ Fullscreen</span></button>
         </div>
-        <div class="jump-row">
+        <div class="jump-row" id="jumpChapters">
+          <span class="jump-lbl"><span class="zh">章节直达：</span><span class="en">Chapters:</span></span>
+          <button type="button" class="jump-btn jump-sec" data-sec="0"><span class="zh">0.0s 左右开播</span><span class="en">0.0s 1×2 Start</span></button>
+          <button type="button" class="jump-btn jump-sec alert" data-sec="5.4"><span class="zh">5.4s 撕裂特写</span><span class="en">5.4s Split Zoom</span></button>
+          <button type="button" class="jump-btn jump-sec" data-sec="9.0"><span class="zh">9.0s 懂了什么</span><span class="en">9.0s Diagnosis</span></button>
+          <button type="button" class="jump-btn jump-sec" data-sec="15.0"><span class="zh">15s Edit改权重</span><span class="en">15s Model Edit</span></button>
+          <button type="button" class="jump-btn jump-sec" data-sec="22.5"><span class="zh">22.5s Loop+XSA</span><span class="en">22.5s Model Loop</span></button>
+          <button type="button" class="jump-btn jump-sec" data-sec="30.5"><span class="zh">30.5s 2×2消融</span><span class="en">30.5s 2×2 Ablation</span></button>
+        </div>
+        <div class="jump-row" id="jumpFrames" style="display:none">
           <span class="jump-lbl"><span class="zh">关键帧直达：</span><span class="en">Jump to:</span></span>
-          <button type="button" class="jump-btn" data-frame="11"><span class="zh">f11 滚坡</span><span class="en">f11 Ramp</span></button>
-          <button type="button" class="jump-btn" data-frame="34"><span class="zh">f34 撞水</span><span class="en">f34 Impact</span></button>
-          <button type="button" class="jump-btn" data-frame="46"><span class="zh">f46 激浪</span><span class="en">f46 Splash</span></button>
-          <button type="button" class="jump-btn alert" data-frame="57"><span class="zh">f57 Base开始撕裂</span><span class="en">f57 Tear Starts!</span></button>
-          <button type="button" class="jump-btn alert" data-frame="69"><span class="zh">f69 裂成两半</span><span class="en">f69 Split in Two!</span></button>
-          <button type="button" class="jump-btn" data-frame="80"><span class="zh">f80 终态上浮</span><span class="en">f80 Buoyancy</span></button>
+          <button type="button" class="jump-btn jump-f" data-frame="11"><span class="zh">f11 滚坡</span><span class="en">f11 Ramp</span></button>
+          <button type="button" class="jump-btn jump-f" data-frame="34"><span class="zh">f34 撞水</span><span class="en">f34 Impact</span></button>
+          <button type="button" class="jump-btn jump-f" data-frame="46"><span class="zh">f46 激浪</span><span class="en">f46 Splash</span></button>
+          <button type="button" class="jump-btn jump-f alert" data-frame="57"><span class="zh">f57 Base开始撕裂</span><span class="en">f57 Tear Starts!</span></button>
+          <button type="button" class="jump-btn jump-f alert" data-frame="69"><span class="zh">f69 裂成两半</span><span class="en">f69 Split in Two!</span></button>
+          <button type="button" class="jump-btn jump-f" data-frame="80"><span class="zh">f80 终态上浮</span><span class="en">f80 Buoyancy</span></button>
         </div>
       </div>
 
@@ -1139,9 +1159,48 @@ main figure.fig-card img{cursor:zoom-in}
 
 <script>
 (function(){
-  // 1. Bilingual toggle with URL ?lang= + localStorage persistence
+  // 1. Bilingual toggle with URL ?lang= + localStorage persistence + Explainer video language sync
   var btnZh = document.getElementById('btnZh');
   var btnEn = document.getElementById('btnEn');
+  function explainerSrcForLang(isZh){
+    return isZh
+      ? 'editloop_dit/editloop_dit_explainer_zh_1080p.mp4'
+      : 'editloop_dit/editloop_dit_explainer_en_1080p.mp4';
+  }
+  function explainerPosterForLang(isZh){
+    return isZh
+      ? 'editloop_dit/editloop_dit_explainer_zh_poster.jpg'
+      : 'editloop_dit/editloop_dit_explainer_en_poster.jpg';
+  }
+  function syncExplainerVideoLang(isZh){
+    var v = document.getElementById('heroVideo');
+    var expTab = document.querySelector('.mode-tab[data-mode="explainer"]');
+    var wantSrc = explainerSrcForLang(isZh);
+    var wantPoster = explainerPosterForLang(isZh);
+    if (expTab) expTab.dataset.src = wantSrc;
+    if (v && window.__curMode === 'explainer') {
+      var curSrc = v.getAttribute('src');
+      if (!curSrc) {
+        v.setAttribute('poster', wantPoster);
+        v.setAttribute('src', wantSrc);
+        v.load();
+        v.play().catch(function(){});
+      } else if (curSrc !== wantSrc) {
+        var savedT = v.currentTime || 0;
+        var savedPaused = v.paused;
+        var savedRate = v.playbackRate || 1;
+        v.setAttribute('poster', wantPoster);
+        v.setAttribute('src', wantSrc);
+        v.load();
+        v.addEventListener('loadedmetadata', function onM(){
+          v.removeEventListener('loadedmetadata', onM);
+          v.playbackRate = savedRate;
+          v.currentTime = Math.min(savedT, Math.max(0, (v.duration || 39.0) - 0.02));
+          if (savedPaused) v.pause(); else v.play().catch(function(){});
+        });
+      }
+    }
+  }
   function setLang(lang, persist){
     var isZh = (lang !== 'en');
     document.documentElement.lang = isZh ? 'zh-CN' : 'en';
@@ -1150,6 +1209,7 @@ main figure.fig-card img{cursor:zoom-in}
       : 'EditLoop-DiT: Training-Free Rigid-Body Stabilization in Video DiTs · Ruofeng Yang';
     btnZh.setAttribute('aria-pressed', isZh ? 'true' : 'false');
     btnEn.setAttribute('aria-pressed', isZh ? 'false' : 'true');
+    syncExplainerVideoLang(isZh);
     if (persist) {
       try { localStorage.setItem('aris-editloop-dit-lang', isZh ? 'zh-CN' : 'en'); } catch(e){}
       try {
@@ -1164,10 +1224,11 @@ main figure.fig-card img{cursor:zoom-in}
   }
   btnZh.addEventListener('click', function(){ setLang('zh-CN', true); });
   btnEn.addEventListener('click', function(){ setLang('en', true); });
-  setLang(document.documentElement.lang === 'en' ? 'en' : 'zh-CN', false);
 
-  // 2. Unified video demo controls (1x2 <-> 2x2 preserving playback position)
-  var FPS = 16, MAX_F = 80;
+  // 2. Unified video demo controls (39s EN/ZH Explainer + 1x2 <-> 2x2 preserving playback position)
+  var FPS = 16, MAX_F = 80, EXP_DUR = 39.0;
+  var curMode = 'explainer';
+  window.__curMode = curMode;
   var vid = document.getElementById('heroVideo');
   var stage = document.getElementById('heroStage');
   var playBtn = document.getElementById('playBtn');
@@ -1177,7 +1238,10 @@ main figure.fig-card img{cursor:zoom-in}
   var readout = document.getElementById('frameReadout');
   var fsBtn = document.getElementById('fsBtn');
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.mode-tab'));
-  var jumps = Array.prototype.slice.call(document.querySelectorAll('.jump-btn'));
+  var jumpChapters = document.getElementById('jumpChapters');
+  var jumpFrames = document.getElementById('jumpFrames');
+  var chBtns = Array.prototype.slice.call(document.querySelectorAll('.jump-sec'));
+  var fBtns = Array.prototype.slice.call(document.querySelectorAll('.jump-f'));
 
   function syncPlayLabel(){
     var paused = vid.paused;
@@ -1186,12 +1250,30 @@ main figure.fig-card img{cursor:zoom-in}
       : '<span class="zh">⏸ 暂停</span><span class="en">⏸ Pause</span>';
   }
   function updateReadout(){
-    var f = Math.max(0, Math.min(MAX_F, Math.round(vid.currentTime * FPS)));
-    scrub.value = String(f);
-    var pad = f < 10 ? '0' + f : String(f);
-    readout.textContent = 'f' + pad + ' / 80 · ' + vid.currentTime.toFixed(2) + 's';
-    jumps.forEach(function(b){ b.classList.toggle('on', Number(b.dataset.frame) === f); });
+    if (curMode === 'explainer') {
+      var t = Math.max(0, Math.min(EXP_DUR, vid.currentTime || 0));
+      scrub.value = String(Math.round(t * 10));
+      readout.textContent = (t < 10 ? '0' : '') + t.toFixed(1) + 's / 39.0s';
+      var activeBtn = chBtns[0];
+      chBtns.forEach(function(b){ if (Number(b.dataset.sec) <= t + 0.05) activeBtn = b; });
+      chBtns.forEach(function(b){ b.classList.toggle('on', b === activeBtn); });
+    } else {
+      var f = Math.max(0, Math.min(MAX_F, Math.round(vid.currentTime * FPS)));
+      scrub.value = String(f);
+      var pad = f < 10 ? '0' + f : String(f);
+      readout.textContent = 'f' + pad + ' / 80 · ' + vid.currentTime.toFixed(2) + 's';
+      fBtns.forEach(function(b){ b.classList.toggle('on', Number(b.dataset.frame) === f); });
+    }
   }
+  function applyModeUI(mode){
+    curMode = mode;
+    window.__curMode = mode;
+    var isExp = (mode === 'explainer');
+    jumpChapters.style.display = isExp ? '' : 'none';
+    jumpFrames.style.display = isExp ? 'none' : '';
+    scrub.max = isExp ? '390' : '80';
+  }
+  setLang(document.documentElement.lang === 'en' ? 'en' : 'zh-CN', false);
   vid.addEventListener('timeupdate', updateReadout);
   vid.addEventListener('play', syncPlayLabel);
   vid.addEventListener('pause', syncPlayLabel);
@@ -1207,10 +1289,17 @@ main figure.fig-card img{cursor:zoom-in}
   });
   scrub.addEventListener('input', function(){
     vid.pause();
-    vid.currentTime = Number(scrub.value) / FPS;
+    if (curMode === 'explainer') vid.currentTime = Number(scrub.value) / 10;
+    else vid.currentTime = Number(scrub.value) / FPS;
     updateReadout();
   });
-  jumps.forEach(function(b){
+  chBtns.forEach(function(b){
+    b.addEventListener('click', function(){
+      vid.currentTime = Number(b.dataset.sec);
+      updateReadout();
+    });
+  });
+  fBtns.forEach(function(b){
     b.addEventListener('click', function(){
       vid.pause();
       vid.currentTime = Number(b.dataset.frame) / FPS;
@@ -1218,36 +1307,41 @@ main figure.fig-card img{cursor:zoom-in}
     });
   });
 
-  // Switch 1x2 <-> 2x2 preserving exact currentTime, speed, and play/pause state
+  // Switch Explainer / 1x2 / 2x2 (preserving exact time when switching between 1x2 <-> 2x2)
   tabs.forEach(function(t){
     t.addEventListener('click', function(){
       var nextSrc = t.dataset.src;
+      var nextMode = t.dataset.mode;
       if (vid.getAttribute('src') === nextSrc) return;
-      var savedT = vid.currentTime || 0;
-      var savedPaused = vid.paused;
+      var prevMode = curMode;
+      var savedT = (prevMode !== 'explainer' && nextMode !== 'explainer') ? (vid.currentTime || 0) : 0;
+      var savedPaused = (prevMode !== 'explainer' && nextMode !== 'explainer') ? vid.paused : false;
       var savedRate = vid.playbackRate || 1;
       tabs.forEach(function(x){
         var on = (x === t);
         x.classList.toggle('on', on);
         x.setAttribute('aria-selected', on ? 'true' : 'false');
       });
-      vid.removeAttribute('autoplay');
+      applyModeUI(nextMode);
+      if (savedPaused) vid.removeAttribute('autoplay');
+      if (nextMode === 'explainer') vid.setAttribute('poster', explainerPosterForLang(document.documentElement.lang !== 'en'));
+      else vid.removeAttribute('poster');
       vid.setAttribute('src', nextSrc);
       vid.load();
       vid.addEventListener('loadedmetadata', function onMeta(){
         vid.removeEventListener('loadedmetadata', onMeta);
         vid.playbackRate = savedRate;
-        vid.currentTime = Math.min(savedT, Math.max(0, (vid.duration || 5.06) - 0.02));
-        if (savedPaused) {
-          vid.pause();
-        } else {
-          vid.play().catch(function(){});
-        }
+        var maxT = Math.max(0, (vid.duration || (nextMode === 'explainer' ? EXP_DUR : 5.06)) - 0.02);
+        vid.currentTime = Math.min(savedT, maxT);
+        if (savedPaused) vid.pause();
+        else vid.play().catch(function(){});
         updateReadout();
         syncPlayLabel();
       });
     });
   });
+  applyModeUI('explainer');
+  updateReadout();
 
   function toggleFullscreen(){
     if (!document.fullscreenElement) {
@@ -1293,9 +1387,13 @@ main figure.fig-card img{cursor:zoom-in}
       ev.preventDefault();
       if (vid.paused) vid.play(); else vid.pause();
     } else if (ev.key === 'ArrowLeft') {
-      ev.preventDefault(); vid.pause(); vid.currentTime = Math.max(0, vid.currentTime - 1 / FPS); updateReadout();
+      ev.preventDefault(); vid.pause();
+      vid.currentTime = Math.max(0, vid.currentTime - (curMode === 'explainer' ? 1.0 : 1 / FPS));
+      updateReadout();
     } else if (ev.key === 'ArrowRight') {
-      ev.preventDefault(); vid.pause(); vid.currentTime = Math.min(MAX_F / FPS, vid.currentTime + 1 / FPS); updateReadout();
+      ev.preventDefault(); vid.pause();
+      vid.currentTime = Math.min(curMode === 'explainer' ? EXP_DUR : MAX_F / FPS, vid.currentTime + (curMode === 'explainer' ? 1.0 : 1 / FPS));
+      updateReadout();
     } else if (ev.key === 'f' || ev.key === 'F') {
       toggleFullscreen();
     }
