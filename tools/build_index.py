@@ -94,6 +94,11 @@ BLOGS = [
          tags="ELF · Cola-DLM · Flow-Matching 家族 · 2026 H1", tags_en="ELF · Cola-DLM · the Flow-Matching family · 2026 H1", file="blogs/continuous_dlm_representation_perspective.html"),
     dict(cn="Diffusion × 表征 × 流形", en="Diffusion × Representation × Manifold",
          tags="SSL · Consistency · REPA · RAE · JiT · V-JEPA2 · Looped-DiT", tags_en="SSL · Consistency · REPA · RAE · JiT · V-JEPA2 · Looped-DiT", file="blogs/diffusion_representation_manifold.html", bilingual=True),
+    dict(cn="EditLoop-DiT — 免训练修复视频 DiT 刚体撕裂（Model Edit × Model Loop）",
+         en="EditLoop-DiT — Training-Free Video DiT Rigidity via Model Edit × Model Loop",
+         tags="Wan2.1-T2V-14B · 闭式低秩 attn1 编辑 (0 FFN) · RK2+XSA 局部循环 (+0 去噪步) · 40 层 Jacobian 图谱 · 81f 交互消融",
+         tags_en="Wan2.1-T2V-14B · closed-form low-rank attn1 edit (0 FFN) · paired RK2+XSA loop (+0 steps) · 40-layer Jacobian atlas · 81f video ablation",
+         file="blogs/editloop_dit.html", bilingual=True),
 ]
 
 def e(s: str) -> str:
@@ -154,8 +159,8 @@ def build() -> str:
             note = ('<p class="note"><span class="s-cn">第一方的 World Models 篇在前；具身题库由社区作者维护、外站托管，有帮助的话去源仓库点个 ⭐ 谢谢作者。</span>'
                     '<span class="s-en">The World Models sheet is first-party; the embodied Q&A bank is community-maintained and hosted elsewhere — star the source repo to thank the author.</span></p>')
         if cid == "blog":
-            note = ('<p class="note"><span class="s-cn">RSI 组会分享与「Diffusion × 表征 × 流形」均支持中英切换与图表交互演示，另有两篇中文长文讨论世界模型与连续扩散语言模型。</span>'
-                    '<span class="s-en">Two bilingual interactive essays (RSI infrastructure &amp; Diffusion × Representation × Manifold), plus two Chinese long-form guides on world models and continuous DLMs.</span></p>')
+            note = ('<p class="note"><span class="s-cn">RSI 组会分享、「Diffusion × 表征 × 流形」与「EditLoop-DiT」均支持中英切换与交互演示，另有两篇中文长文讨论世界模型与连续扩散语言模型。</span>'
+                    '<span class="s-en">Three bilingual interactive essays (RSI infrastructure, Diffusion × Representation × Manifold, and EditLoop-DiT), plus two Chinese long-form guides on world models and continuous DLMs.</span></p>')
         sections.append(f'<section class="cat" data-cat="{cid}"><h2 id="{cid}">{emoji} <span class="s-cn">{e(cn)}</span><span class="s-en">{e(en)}</span> <small>{len(items)}</small></h2>{note}<div class="grid">{"".join(items)}</div></section>')
     chips = "".join(f'<button class="chip" data-chip="{cid}">{emoji} <span class="s-cn">{e(cn)}</span><span class="s-en">{e(en)}</span></button>' for cid, cn, en, emoji in CATEGORIES)
     tpl = (ROOT / "tools" / "templates" / "index.html").read_text(encoding="utf-8")

@@ -1,0 +1,1325 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="EditLoop-DiT: Training-free rigid-body stabilization in Video DiTs (Wan2.1-T2V-14B) via closed-form low-rank attn1 Model Edit (0 FFN) and paired RK2 + Per-Head XSA Model Loop (+0 extra denoising steps). Bilingual technical blog by Ruofeng Yang.">
+<title>EditLoop-DiT：Model Edit × Model Loop 免训练修复视频 DiT 刚体撕裂 · Ruofeng Yang 杨若峰</title>
+
+<script>
+(function(){
+  try {
+    var sp = new URLSearchParams(location.search);
+    var q = sp.get('lang');
+    if (q === 'en') { document.documentElement.lang = 'en'; return; }
+    if (q === 'zh' || q === 'zh-CN') { document.documentElement.lang = 'zh-CN'; return; }
+  } catch (e) {}
+  try {
+    var saved = localStorage.getItem('aris-editloop-dit-lang');
+    if (saved === 'en' || saved === 'zh-CN') document.documentElement.lang = saved;
+    else if (saved === 'zh') document.documentElement.lang = 'zh-CN';
+  } catch (e) {}
+})();
+window.MathJax = {
+  tex: {
+    inlineMath: [['\\(', '\\)'], ['$', '$']],
+    displayMath: [['\\[', '\\]'], ['$$', '$$']],
+    processEscapes: true,
+    tags: 'ams'
+  },
+  svg: { fontCache: 'global', scale: 1.01 },
+  options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+};
+</script>
+<script id="mjx-script" defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+<style>
+:root{
+  --paper:#fbfaf6;
+  --surface:#fffefa;
+  --surface-soft:#f5f2ea;
+  --ink:#242521;
+  --ink-soft:#43453e;
+  --muted:#656660;
+  --muted-light:#827d73;
+  --line:#dedcd2;
+  --line-strong:#bab3a5;
+  --wine:#853c37;
+  --wine-deep:#63221d;
+  --wine-soft:#f4eae2;
+  --teal:#236e68;
+  --teal-deep:#1a4f4a;
+  --teal-soft:#e6eee8;
+  --teal-line:#9cc2b6;
+  --gold:#9a6a1a;
+  --gold-soft:#fbf3e1;
+  --slate:#2c4c70;
+  --slate-soft:#eef3f8;
+  --code-bg:#f6f3ec;
+  --sans:-apple-system,BlinkMacSystemFont,"Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --serif:Georgia,"Source Serif 4","Source Serif Pro","Songti SC",STSong,"Noto Serif CJK SC",SimSun,serif;
+  --mono:"SFMono-Regular",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{background:var(--paper);color:var(--ink);scroll-behavior:smooth;scroll-padding-top:24px}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font:17px/1.82 var(--serif);
+  -webkit-font-smoothing:antialiased;
+  overflow-wrap:anywhere;
+}
+html[lang="en"] body{font:16.5px/1.72 var(--serif)}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
+  background-image:radial-gradient(rgba(120,108,90,.038) 1px,transparent 0);
+  background-size:20px 20px;
+}
+
+/* Bilingual visibility (HTML + SVG groups!) */
+html[lang="zh-CN"] .en, html[lang="zh"] .en{display:none!important}
+html[lang="en"] .zh{display:none!important}
+
+/* Top progress bar */
+.progress{
+  position:fixed;top:0;left:0;right:0;height:3px;
+  background:var(--wine);transform:scaleX(0);transform-origin:left;z-index:50;
+}
+
+.wrap{max-width:1180px;margin:0 auto;padding:0 36px 84px}
+
+/* Masthead (matches blueprint.html DNA) */
+.mast{
+  height:68px;display:flex;align-items:center;justify-content:space-between;gap:14px;
+  border-bottom:1px solid var(--line);font:13.5px var(--sans);
+}
+.home{
+  display:inline-flex;align-items:center;gap:9px;color:var(--ink);text-decoration:none;
+  font:16px Georgia,serif;white-space:nowrap;
+}
+.home:hover{color:var(--wine)}
+.home .dot{width:8px;height:8px;border-radius:50%;background:var(--teal);flex:none}
+.home b{font-weight:700;letter-spacing:.02em}
+.home .sep{color:#b8afa1;margin:0 2px}
+.home .sub{color:#4a4c45;font-size:14.5px;font-family:var(--sans)}
+
+.tools{display:flex;align-items:center;gap:12px;flex-wrap:nowrap}
+.lang-pill{
+  display:inline-flex;align-items:center;border:1px solid #d2cec2;border-radius:999px;
+  background:#fffefa;padding:3px;gap:2px;font:600 12px/1 var(--sans);
+}
+.lang-pill button{
+  padding:6px 11px;border-radius:999px;color:var(--muted);border:0;background:none;cursor:pointer;
+  transition:background .15s,color .15s;
+}
+.lang-pill button:hover{color:var(--ink)}
+.lang-pill button[aria-pressed="true"]{background:var(--teal);color:#fff}
+.mast-link{
+  color:var(--ink-soft);text-decoration:none;font:500 13px var(--sans);white-space:nowrap;
+  padding:5px 8px;border-radius:5px;transition:background .14s,color .14s;
+}
+.mast-link:hover{background:#f1ebe2;color:var(--wine)}
+.present-btn{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 12px;
+  border:1px solid #cbb5a9;border-radius:6px;color:var(--wine);background:#fffefa;
+  font:600 12.8px var(--sans);cursor:pointer;white-space:nowrap;transition:background .15s;
+}
+.present-btn:hover{background:#f4ebdf}
+
+/* Screen-1 Video-First Hero Stage */
+.hero-stage{padding:18px 0 18px;border-bottom:1.5px solid #c5bdb0}
+.hero-head{
+  display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 18px;
+  margin-bottom:10px;
+}
+.hero-kicker{
+  font:600 11px/1.3 var(--mono);letter-spacing:.11em;text-transform:uppercase;color:var(--wine);
+}
+.hero-title{
+  font:700 clamp(24px,3vw,34px)/1.2 var(--serif);letter-spacing:-.02em;margin:3px 0 0;color:#1f201d;
+}
+.hero-title i{color:var(--wine);font-style:italic}
+.byline{margin:8px 0 4px;font:14px/1.6 var(--sans);color:var(--muted)}
+.byline strong{color:var(--ink)}
+.byline a{color:var(--wine);text-decoration:none;border-bottom:1px solid #d9c3b8}
+.byline a:hover{border-bottom-color:var(--wine)}
+.badge-strip{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}
+.pill{
+  font:600 11.6px/1.25 var(--sans);padding:4px 10px;border-radius:999px;
+  background:var(--teal-soft);color:var(--teal-deep);border:1px solid var(--teal-line);white-space:nowrap;
+}
+.pill.wine{background:var(--wine-soft);color:var(--wine-deep);border-color:#d8b7af}
+.pill.neutral{background:var(--surface-soft);color:var(--ink-soft);border-color:var(--line-strong)}
+
+/* Interactive Showcase Card */
+.stage-card{
+  background:var(--surface);border:1.5px solid var(--teal-line);border-radius:14px;
+  padding:12px;box-shadow:0 10px 30px rgba(35,110,104,.08);
+}
+.stage-card:fullscreen{
+  display:flex;flex-direction:column;justify-content:center;
+  padding:20px 28px;background:#131518;border:0;border-radius:0;color:#f3f1eb;
+}
+.stage-card:fullscreen .stage-top,
+.stage-card:fullscreen .ctrl-bar,
+.stage-card:fullscreen figcaption{color:#e6e3da}
+.stage-card:fullscreen .ctrl-bar{background:#1c2026;border-color:#2e343d}
+.stage-card:fullscreen .mode-tab,
+.stage-card:fullscreen .cbtn,
+.stage-card:fullscreen .jump-btn,
+.stage-card:fullscreen .spd-sel{background:#232830;border-color:#3a414c;color:#f3f1eb}
+.stage-card:fullscreen .mode-tab.on,
+.stage-card:fullscreen .jump-btn.on{background:var(--teal);border-color:#4ba89b;color:#fff}
+.stage-card:fullscreen .stage-video{max-height:70vh;object-fit:contain;background:#000}
+
+.stage-top{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;
+  margin-bottom:10px;font-family:var(--sans);
+}
+.mode-tabs{display:inline-flex;gap:4px;background:var(--surface-soft);padding:3px;border-radius:8px;border:1px solid var(--line)}
+.mode-tab{
+  padding:6px 13px;border-radius:6px;border:0;background:transparent;cursor:pointer;
+  font:600 12.6px/1.2 var(--sans);color:var(--muted);transition:all .15s;
+}
+.mode-tab:hover{color:var(--ink)}
+.mode-tab.on{background:var(--teal);color:#fff;box-shadow:0 2px 6px rgba(35,110,104,.22)}
+.stage-hint{font:500 12px var(--mono);color:var(--muted-light)}
+.stage-video{
+  width:100%;max-height:60vh;object-fit:contain;display:block;
+  border-radius:9px;background:#121418;
+}
+
+.ctrl-bar{
+  margin-top:10px;padding:9px 12px;border-radius:10px;
+  background:var(--surface-soft);border:1px solid var(--line);
+  display:flex;flex-direction:column;gap:8px;font-family:var(--sans);
+}
+.ctrl-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cbtn{
+  padding:5px 11px;border-radius:6px;border:1px solid var(--line-strong);background:#fff;
+  color:var(--ink);font:600 12.2px/1.2 var(--sans);cursor:pointer;transition:background .13s;
+}
+.cbtn:hover{background:#f0ece2}
+.spd-sel{
+  padding:5px 8px;border-radius:6px;border:1px solid var(--line-strong);background:#fff;
+  color:var(--ink);font:600 12px var(--sans);cursor:pointer;
+}
+.frame-readout{
+  font:600 12px var(--mono);color:var(--teal-deep);min-width:136px;
+}
+.scrub{flex:1;min-width:160px;accent-color:var(--teal);cursor:pointer}
+.jump-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.jump-lbl{font:600 11.5px var(--sans);color:var(--muted);margin-right:2px}
+.jump-btn{
+  padding:4px 9px;border-radius:999px;border:1px solid var(--line-strong);background:#fff;
+  color:var(--ink-soft);font:600 11.4px/1.2 var(--sans);cursor:pointer;transition:all .14s;
+}
+.jump-btn:hover{border-color:var(--teal);color:var(--teal-deep)}
+.jump-btn.alert{border-color:#d8aba4;color:var(--wine-deep);background:var(--wine-soft)}
+.jump-btn.on{background:var(--teal);border-color:var(--teal);color:#fff}
+
+.hero-sub-note{
+  margin:14px 0 0;font:15px/1.68 var(--serif);color:var(--ink-soft);max-width:960px;
+}
+
+/* Main Reading Grid (202px sticky left TOC, exact blueprint.html layout) */
+.bodygrid{
+  display:grid;
+  grid-template-columns:202px minmax(0,860px);
+  gap:clamp(26px,4.5vw,58px);
+  padding-top:34px;
+}
+aside nav#toc{position:sticky;top:24px;display:grid;gap:2px;font-family:var(--sans)}
+.contents-lbl{font:600 11px/1.4 var(--mono);letter-spacing:.15em;color:#7a7165;margin:0 0 10px 10px}
+aside nav#toc a{
+  display:flex;gap:10px;align-items:baseline;padding:6px 10px;
+  border-left:2px solid #dad6c8;color:#60625b;text-decoration:none;
+  font:13.2px/1.45 var(--sans);transition:color .12s,border-color .12s,background .12s;
+}
+aside nav#toc a b{font:600 11px var(--mono);color:#978c7b;min-width:18px}
+aside nav#toc a.active,aside nav#toc a:hover{
+  color:var(--wine);border-left-color:var(--wine);
+  background:linear-gradient(90deg,#f4eae2,transparent);
+}
+aside nav#toc a.active b{color:var(--wine)}
+.toc-actions{display:grid;gap:4px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.toc-actions button,.toc-actions a{
+  text-align:left;padding:5px 10px;font:500 12.4px var(--sans);
+  color:var(--wine);border-radius:4px;text-decoration:none;border:0;background:none;cursor:pointer;
+}
+.toc-actions button:hover,.toc-actions a:hover{background:#f4eae2}
+
+/* Article Typography */
+main{min-width:0}
+main p{margin:0 0 1.02em;color:var(--ink-soft)}
+h2{
+  font:700 1.56em/1.34 var(--serif);margin:2.15em 0 .75em;
+  letter-spacing:-.015em;border-bottom:1px solid var(--line);padding-bottom:.36em;color:#1f201d;
+}
+h2:first-of-type{margin-top:.2em}
+h2 .sec-kicker{
+  display:block;font:600 11px/1.35 var(--mono);letter-spacing:.12em;
+  text-transform:uppercase;color:var(--wine);margin-bottom:5px;
+}
+h3{font:700 1.15em/1.42 var(--sans);margin:1.55em 0 .52em;color:var(--teal-deep)}
+strong{color:var(--ink)}
+code{font-family:var(--mono);font-size:.85em;background:var(--code-bg);padding:1px 5px;border-radius:3px;color:var(--teal-deep);border:1px solid #e7e1d4}
+
+/* Figure cards */
+figure.fig-card{
+  margin:22px 0;background:var(--surface);border:1px solid var(--line);border-radius:12px;
+  padding:12px 12px 10px;box-shadow:0 5px 20px rgba(34,35,31,.04);
+}
+figure.fig-card.featured{border:1.5px solid var(--teal-line);box-shadow:0 8px 26px rgba(35,110,104,.07)}
+figure.fig-card > svg{width:100%;height:auto;display:block}
+figure.fig-card img, figure.fig-card video{width:100%;display:block;border-radius:8px;background:#14161a}
+figcaption{
+  margin-top:9px;padding:0 4px;font:12.8px/1.58 var(--sans);color:var(--muted);
+}
+figcaption strong{color:var(--ink)}
+
+/* Equation cards */
+.eq-box{
+  background:#f4f8f6;border:1px solid #c6dcd3;border-left:4px solid var(--teal);
+  border-radius:0 9px 9px 0;padding:13px 18px;margin:16px 0 20px;overflow-x:auto;
+}
+.eq-lbl{
+  font:600 11px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;
+  color:var(--teal-deep);margin-bottom:5px;
+}
+.eq-note{
+  font:12.8px/1.56 var(--sans);color:var(--muted);margin-top:8px;
+  border-top:1px dashed #c6dcd3;padding-top:7px;
+}
+mjx-container{overflow-x:auto;overflow-y:hidden;max-width:100%}
+mjx-container[display="true"]{margin:.32em 0!important}
+
+/* Callouts & Cards */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:15px 17px}
+.card.bad{border-top:3px solid var(--wine)}
+.card.slate{border-top:3px solid var(--slate)}
+.card h4{font:700 14.5px/1.4 var(--sans);margin:0 0 6px;color:var(--ink)}
+.card p{font:13.5px/1.62 var(--sans);margin:0;color:var(--ink-soft)}
+
+.callout{
+  border-radius:0 9px 9px 0;padding:13px 18px;margin:18px 0;
+  border-left:3.5px solid var(--teal);background:#edf4f0;font:13.8px/1.68 var(--sans);color:#173d38;
+}
+.callout.gold{border-color:var(--gold);background:var(--gold-soft);color:#573b0d}
+.callout b.ct{display:block;margin-bottom:3px;font-weight:750}
+
+/* Sigma bar */
+.schedule-wrap{
+  background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:16px 18px;margin:18px 0;
+}
+.schedule-title{
+  font:700 13.4px var(--sans);color:var(--ink);margin-bottom:10px;
+  display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;
+}
+.schedule-bar{display:grid;grid-template-columns:2fr 12fr 8fr 8fr;gap:5px;margin:6px 0 10px}
+.seg{border-radius:8px;padding:10px 8px;font:11.6px/1.4 var(--sans);text-align:center}
+.seg.off{background:#eceae2;border:1px dashed #b9b3a6;color:#55534c}
+.seg.geo{background:#e1f2ee;border:1.5px solid var(--teal);color:var(--teal-deep)}
+.seg.kin{background:#e6eff8;border:1.5px solid var(--slate);color:#1f3c5d}
+.seg strong{display:block;font-size:12.2px;margin-bottom:2px}
+.seg-axis{display:flex;justify-content:space-between;font:11px var(--mono);color:var(--muted)}
+
+/* Why items */
+.why-item{
+  background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:15px 18px;
+  margin:13px 0;display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:start;
+}
+.why-idx{
+  width:30px;height:30px;border-radius:8px;background:var(--teal);color:#fff;
+  font:700 13.5px var(--mono);display:flex;align-items:center;justify-content:center;margin-top:2px;
+}
+.why-body h4{font:700 15.2px/1.4 var(--sans);margin:0 0 5px;color:var(--ink)}
+.why-body p{font:15px/1.7 var(--serif);margin:0}
+
+/* Tables */
+.table-wrap{
+  background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow-x:auto;margin:18px 0;
+}
+table{width:100%;border-collapse:collapse;font:13.2px/1.48 var(--sans)}
+thead th{
+  background:var(--surface-soft);color:var(--ink);font-weight:700;text-align:left;
+  padding:10px 12px;border-bottom:1.5px solid var(--line-strong);white-space:nowrap;
+}
+tbody td{padding:10px 12px;border-bottom:1px solid var(--line);color:var(--ink-soft);vertical-align:top}
+tbody tr:last-child td{border-bottom:none}
+tbody tr.winner{background:var(--teal-soft)}
+tbody tr.winner td{color:var(--teal-deep);font-weight:600}
+td.num,th.num{font-family:var(--mono);font-size:12.4px;white-space:nowrap}
+
+.badge{display:inline-block;font:700 11px/1.2 var(--sans);padding:2px 8px;border-radius:999px;white-space:nowrap}
+.badge.fail{background:var(--wine-soft);color:var(--wine-deep);border:1px solid #dbb3ac}
+.badge.ok{background:var(--slate-soft);color:var(--slate);border:1px solid #bfd0e4}
+.badge.win{background:#d4ede6;color:var(--teal-deep);border:1px solid var(--teal-line)}
+
+.prompt-box{
+  background:var(--surface-soft);border:1px solid var(--line-strong);border-radius:9px;
+  padding:12px 16px;margin:14px 0 18px;font:13.2px/1.62 var(--sans);color:var(--ink-soft);
+}
+.prompt-box .plabel{
+  font:700 11px var(--mono);color:var(--teal-deep);text-transform:uppercase;
+  letter-spacing:.06em;display:block;margin-bottom:4px;
+}
+
+footer{
+  margin-top:46px;padding-top:18px;border-top:1px solid var(--line);
+  font:12.2px/1.6 var(--sans);color:var(--muted);
+  display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;
+}
+footer a{color:var(--teal);text-decoration:none;font-weight:600}
+footer a:hover{text-decoration:underline}
+
+/* Click-to-zoom figure lightbox */
+main figure.fig-card img{cursor:zoom-in}
+#lightbox{
+  position:fixed;inset:0;z-index:200;
+  background:rgba(20,18,15,.88);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:24px;cursor:zoom-out;
+}
+#lightbox[hidden]{display:none}
+#lightbox img{
+  max-width:min(94vw,1320px);max-height:80vh;
+  border-radius:6px;background:#fff;box-shadow:0 18px 60px rgba(0,0,0,.45);
+}
+#lightbox .lb-cap{
+  max-width:min(92vw,980px);margin-top:12px;
+  color:#f0ede4;font:13.5px/1.55 var(--sans);text-align:center;
+}
+#lightbox .lb-cap code{background:rgba(255,255,255,.14);color:#fff}
+
+@media (max-width:960px){
+  .wrap{padding:0 18px 64px}
+  .bodygrid{grid-template-columns:1fr;gap:18px}
+  aside nav#toc{position:static;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+  .grid2,.schedule-bar{grid-template-columns:1fr}
+  .mast-link{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="progress" id="progressBar" aria-hidden="true"></div>
+
+<div class="wrap">
+  <!-- MASTHEAD -->
+  <header class="mast">
+    <a class="home" href="../index.html#blog">
+      <svg width="28" height="24" viewBox="0 0 36 32" fill="none" aria-hidden="true">
+        <g stroke="currentColor" stroke-width="1.9"><path d="M24 4A13 13 0 1 1 7 8 M6 2l1 7 7-2"/><path d="M12 22 18 9l6 13M14 18h8"/></g>
+      </svg>
+      <b>ARIS</b>
+      <span class="sep">/</span>
+      <span class="sub">EditLoop-DiT</span>
+    </a>
+    <div class="tools">
+      <div class="lang-pill" role="group" aria-label="Language toggle">
+        <button type="button" id="btnZh" aria-pressed="true">中文</button>
+        <button type="button" id="btnEn" aria-pressed="false">EN</button>
+      </div>
+      <a class="mast-link" href="../index.html#blog"><span class="zh">← 博客目录</span><span class="en">← Blog Index</span></a>
+      <a class="mast-link" href="diffusion_representation_manifold.html"><span class="zh">姊妹篇：Looped-DiT</span><span class="en">Looped-DiT Essay</span></a>
+      <button type="button" class="present-btn" id="mastPresentBtn">
+        <span>▸</span><span class="zh">全屏演示</span><span class="en">Present</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- SCREEN 1: VIDEO-FIRST HERO DEMO -->
+  <section class="hero-stage" id="sec-0">
+    <div class="hero-head">
+      <div>
+        <div class="hero-kicker"><span class="zh">EDITLOOP-DIT · WAN2.1-T2V-14B · 免训练刚体稳定 · CASE #42 · 2027</span><span class="en">EDITLOOP-DIT  /  WAN2.1-T2V-14B · TRAINING-FREE RIGIDITY · CASE #42  ·  2027</span></div>
+        <h1 class="hero-title">
+          <span class="zh">EditLoop-DiT：<i>Model Edit</i> × <i>Model Loop</i> 免训练修复 5 秒刚体撕裂</span>
+          <span class="en">EditLoop-DiT: Fixing 5s Rigid-Body Tearing via <i>Model Edit</i> × <i>Model Loop</i></span>
+        </h1>
+        <p class="byline">
+          <strong><span class="zh">杨若峰（Ruofeng Yang）</span><span class="en">Ruofeng Yang</span></strong> ·
+          <span class="zh">上海交通大学</span><span class="en">Shanghai Jiao Tong University</span> · 2027 ·
+          <a href="https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep" target="_blank" rel="noopener">ARIS</a> ·
+          <a href="https://wanshuiyin.github.io/" target="_blank" rel="noopener">wanshuiyin.github.io</a>
+        </p>
+      </div>
+    </div>
+
+    <div class="badge-strip">
+      <span class="pill"><span class="zh">0 反向传播 / 免训练</span><span class="en">0 Backprop / Training-Free</span></span>
+      <span class="pill"><span class="zh">9 个 attn1 矩阵 (r=24 · 0 FFN)</span><span class="en">9 attn1 Matrices (r=24 · 0 FFN)</span></span>
+      <span class="pill"><span class="zh">5 对局部块 (K=2 · RK2+XSA)</span><span class="en">5 Block Pairs (K=2 · RK2+XSA)</span></span>
+      <span class="pill wine"><span class="zh">0 KV · 无 PP · +0 额外去噪步</span><span class="en">0 KV · No PP · +0 Extra Denoising Steps</span></span>
+      <span class="pill neutral"><span class="zh">Case #42 · 81 帧 / 5.06s · 耗时 +8.9%</span><span class="en">Case #42 · 81f / 5.06s · +8.9% Wall Time</span></span>
+    </div>
+
+    <div class="stage-card" id="heroStage">
+      <div class="stage-top">
+        <div class="mode-tabs" role="tablist" aria-label="Comparison view">
+          <button type="button" class="mode-tab on" data-src="editloop_dit/pair_1x2_nopp_splitblock_ea_81f.mp4" data-mode="1x2" role="tab" aria-selected="true">
+            <span class="zh">1×2 直观对比</span><span class="en">1×2 Direct Compare</span>
+          </button>
+          <button type="button" class="mode-tab" data-src="editloop_dit/quad_2x2_nopp_splitblock_ea_81f.mp4" data-mode="2x2" role="tab" aria-selected="false">
+            <span class="zh">2×2 正交消融</span><span class="en">2×2 Orthogonal Ablation</span>
+          </button>
+        </div>
+        <span class="stage-hint"><span class="zh">快捷键：Space 播放/暂停 · ←/→ 逐帧 · F 全屏</span><span class="en">Keys: Space play/pause · ←/→ step · F fullscreen</span></span>
+      </div>
+
+      <video id="heroVideo" class="stage-video" loop muted autoplay playsinline preload="auto"
+        src="editloop_dit/pair_1x2_nopp_splitblock_ea_81f.mp4"></video>
+
+      <div class="ctrl-bar">
+        <div class="ctrl-row">
+          <button type="button" class="cbtn" id="playBtn"><span class="zh">⏸ 暂停</span><span class="en">⏸ Pause</span></button>
+          <button type="button" class="cbtn" id="replayBtn"><span class="zh">↺ 重播</span><span class="en">↺ Replay</span></button>
+          <select id="speedSel" class="spd-sel" aria-label="Playback speed">
+            <option value="1">1.0×</option>
+            <option value="0.5">0.5×</option>
+            <option value="0.25">0.25×</option>
+          </select>
+          <span class="frame-readout" id="frameReadout">f00 / 80 · 0.00s</span>
+          <input type="range" id="frameScrub" class="scrub" min="0" max="80" step="1" value="0" aria-label="Frame scrubber">
+          <button type="button" class="cbtn" id="fsBtn"><span class="zh">⛶ 全屏</span><span class="en">⛶ Fullscreen</span></button>
+        </div>
+        <div class="jump-row">
+          <span class="jump-lbl"><span class="zh">关键帧直达：</span><span class="en">Jump to:</span></span>
+          <button type="button" class="jump-btn" data-frame="11"><span class="zh">f11 滚坡</span><span class="en">f11 Ramp</span></button>
+          <button type="button" class="jump-btn" data-frame="34"><span class="zh">f34 撞水</span><span class="en">f34 Impact</span></button>
+          <button type="button" class="jump-btn" data-frame="46"><span class="zh">f46 激浪</span><span class="en">f46 Splash</span></button>
+          <button type="button" class="jump-btn alert" data-frame="57"><span class="zh">f57 Base开始撕裂</span><span class="en">f57 Tear Starts!</span></button>
+          <button type="button" class="jump-btn alert" data-frame="69"><span class="zh">f69 裂成两半</span><span class="en">f69 Split in Two!</span></button>
+          <button type="button" class="jump-btn" data-frame="80"><span class="zh">f80 终态上浮</span><span class="en">f80 Buoyancy</span></button>
+        </div>
+      </div>
+
+      <figcaption style="margin-top:9px;font:12.8px/1.55 var(--sans);color:var(--muted)">
+        <span class="zh"><strong>严格同种子、同机位、同 30 步 UniPC</strong>：原版 <code>14B Base</code> 在第 <code>57–80</code> 帧将黄蓝实木块撕裂成两块分离碎片（锐度 <code>157.84</code>）；双轴方法 <code>Model Edit + Model Loop A</code> 全程保持唯一刚性 90° 双色块（锐度 <strong><code>220.26</code>，<code>+39.5%</code></strong>）。切换上方 <code>1×2 ↔ 2×2</code> 自动保留当前播放进度。</span>
+        <span class="en"><strong>Exact same seed, camera &amp; 30-step UniPC</strong>: <code>14B Base</code> tears the yellow-blue wooden block into two detached pieces at <code>f57–80</code> (sharpness <code>157.84</code>); our 2-axis <code>Model Edit + Model Loop A</code> keeps one crisp 90° rigid block throughout (sharpness <strong><code>220.26</code>, <code>+39.5%</code></strong>). Switching <code>1×2 ↔ 2×2</code> preserves exact playback position.</span>
+      </figcaption>
+    </div>
+
+    <p class="hero-sub-note">
+      <span class="zh"><strong>摘要</strong>：不改一行训练代码，只在推理前用 8 条通用运动提示词闭式校准 9 个 <code>attn1.to_out[0]</code> 低秩矩阵（<code>Model Edit</code>），并在推理时对 5 对关键层做一次逐头去自指局部循环（<code>Model Loop + XSA</code>），以 <code>+0</code> 额外去噪步与 <code>+8.9%</code> 壁钟耗时稳住 5 秒跨介质刚体运动。</span>
+      <span class="en"><strong>Abstract</strong>: With zero gradient updates, we calibrate 9 low-rank <code>attn1.to_out[0]</code> matrices offline in closed form using 8 disjoint motion prompts (<code>Model Edit</code>), and apply one paired per-head exclusive self-attention loop across 5 block pairs at inference (<code>Model Loop + XSA</code>) — adding <code>+0</code> extra denoising steps and only <code>+8.9%</code> wall time.</span>
+    </p>
+  </section>
+
+  <!-- BODY GRID: 202px STICKY LEFT TOC + MAIN -->
+  <div class="bodygrid">
+    <aside>
+      <nav id="toc" aria-label="Table of contents">
+        <div class="contents-lbl"><span class="zh">目录</span><span class="en">CONTENTS</span></div>
+        <a href="#sec-0"><b>00</b><span class="zh">顶栏视频演示</span><span class="en">Live Hero Demo</span></a>
+        <a href="#sec-1"><b>01</b><span class="zh">两大失效机理</span><span class="en">Failure Modes</span></a>
+        <a href="#sec-2"><b>02</b><span class="zh">纯粹双轴方法</span><span class="en">2-Axis Method</span></a>
+        <a href="#sec-3"><b>03</b><span class="zh">五个选择依据</span><span class="en">Design Rationale</span></a>
+        <a href="#sec-4"><b>04</b><span class="zh">Case #42 消融</span><span class="en">Case #42 Evidence</span></a>
+        <a href="#sec-5"><b>05</b><span class="zh">可复现配方卡</span><span class="en">Recipe Card</span></a>
+        <div class="toc-actions">
+          <button type="button" id="tocFsBtn"><span class="zh">▸ 全屏演示视频</span><span class="en">▸ Fullscreen Demo</span></button>
+          <a href="../index.html#blog"><span class="zh">← 返回 ARIS 博客目录</span><span class="en">← Back to ARIS Blogs</span></a>
+          <a href="diffusion_representation_manifold.html"><span class="zh">↗ 姊妹篇：Looped-DiT</span><span class="en">↗ Looped-DiT Essay</span></a>
+        </div>
+      </nav>
+    </aside>
+
+    <main>
+      <!-- §01 -->
+      <h2 id="sec-1">
+        <span class="sec-kicker"><span class="zh">§01 · 问题诊断</span><span class="en">§01 · Diagnosis</span></span>
+        <span class="zh">为什么 14B 视频 DiT 在 5 秒后半段会把刚体撕裂？</span>
+        <span class="en">Why Do 14B Video DiTs Tear Rigid Bodies Apart in the Final 2 Seconds?</span>
+      </h2>
+      <p>
+        <span class="zh">在 <code>Wan2.1-T2V-14B</code> 的官方最大预训练时长 <strong>81 帧（5.06 秒）</strong> 里，物体一旦经历“斜坡滚落 → 撞击入水 → 水花遮挡 → 上浮翻转”这类<strong>跨介质物理突变</strong>，原版模型往往在后半段出现灾难性的刚体解体（点击顶部 <code>f57</code> / <code>f69</code> 可直接定格查看）。我们把这种解体归结为两个正交误差：</span>
+        <span class="en">At <code>Wan2.1-T2V-14B</code>’s maximum pretraining length of <strong>81 frames (5.06 s)</strong>, objects undergoing cross-media transitions (ramp roll → water impact → splash occlusion → buoyancy flip) frequently disintegrate in the final two seconds (click <code>f57</code> / <code>f69</code> above to freeze the moment). We decompose this failure into two orthogonal error modes:</span>
+      </p>
+
+      <div class="grid2">
+        <div class="card bad">
+          <h4><span class="zh">病灶 A · 跨帧时间漂移与高频剪切</span><span class="en">Mode A · Temporal Drift &amp; High-Freq Shear</span></h4>
+          <p>
+            <span class="zh">经过水花突变时，3D 自注意力输出层 <code>attn1.to_out[0]</code> 会放大折射伪影与帧间高频抖动 \(J_{\text{jitter}}\)。若不在<strong>权重子空间</strong>抑制这些剪切分量，刚体边界会在连续帧里逐渐漂移、劈叉。</span>
+            <span class="en">Across sudden splash transitions, <code>attn1.to_out[0]</code> amplifies refraction artifacts and inter-frame high-frequency jitter \(J_{\text{jitter}}\). Without damping these shear directions in <strong>weight space</strong>, rigid edges drift and split across frames.</span>
+          </p>
+        </div>
+        <div class="card slate">
+          <h4><span class="zh">病灶 B · 单遍空间共识失联</span><span class="en">Mode B · Single-Pass Spatial Disconnect</span></h4>
+          <p>
+            <span class="zh">当水花短暂遮挡黄蓝双色块的交界处时，单遍前向中两半 Token 高度倾向复读自身 Value 特征，缺少多跳全局几何协商，导致同一去噪步内一个刚体被拆成两个独立实体。</span>
+            <span class="en">When splashes briefly occlude the boundary between yellow and blue faces, tokens in a single forward pass largely echo their own Value vectors and lack multi-hop geometric negotiation — splitting one rigid object into two within the same step.</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b class="ct"><span class="zh">核心思路一句话</span><span class="en">One-Sentence Idea</span></b>
+        <span class="zh">用<strong>权重空间闭式低秩编辑（<code>Model Edit</code>）</strong>压制跨帧时间剪切，再用<strong>单步内去自指局部循环（<code>Model Loop + XSA</code>）</strong>补足跨空间多跳共识；<code>0</code> 梯度步、<code>0 FFN</code> 修改、<code>+0</code> 额外去噪步。</span>
+        <span class="en">Pair a <strong>closed-form low-rank weight edit (<code>Model Edit</code>)</strong> to suppress temporal shear with an <strong>intra-step exclusive self-attention loop (<code>Model Loop + XSA</code>)</strong> to enforce spatial consensus — with <code>0</code> gradient steps, <code>0 FFN</code> edits, and <code>+0</code> extra denoising steps.</span>
+      </div>
+
+      <!-- §02 -->
+      <h2 id="sec-2">
+        <span class="sec-kicker"><span class="zh">§02 · 核心方法</span><span class="en">§02 · Method</span></span>
+        <span class="zh">纯净双轴方法：闭式权重编辑 × 去自指局部循环</span>
+        <span class="en">Pure 2-Axis Method: Closed-Form Weight Edit × Exclusive Local Loop</span>
+      </h2>
+      <p>
+        <span class="zh">方法作用在 <code>Wan2.1-T2V-14B</code> 的 40 层 <code>WanTransformerBlock</code>（\(b \in \{0,\dots,39\}\)，“隐态维度” \(d=5120\)，\(d_{\text{ffn}}=13824\)）上，严格保持 <code>0</code> 反向传播、<code>0 FFN</code> 改动和原版 30 步 UniPC 采样。下图把<strong>轴一（离线闭式权重校准 + 并联低秩旁路）</strong>与<strong>轴二（<code>visit=1</code> 去自指局部循环）</strong>完整拆开展示：</span>
+        <span class="en">Both axes operate on the 40 <code>WanTransformerBlock</code> layers (\(b \in \{0,\dots,39\}\), \(d=5120\), \(d_{\text{ffn}}=13824\)) under three strict constraints: <code>0</code> backprop, <code>0 FFN</code> edits, and exact 30-step UniPC sampling. Figure 2 separates <strong>Axis 1 (offline closed-form weight edit + parallel low-rank bypass)</strong> from <strong>Axis 2 (<code>visit=1</code> exclusive local loop)</strong>:</span>
+      </p>
+
+      <!-- TWO-TIER BILINGUAL SVG ARCHITECTURE DIAGRAM -->
+      <figure class="fig-card">
+        <svg viewBox="0 0 1040 532" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Two-tier bilingual architecture diagram of Axis 1 Model Edit and Axis 2 Model Loop">
+          <defs>
+            <marker id="arr-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#43453e"/>
+            </marker>
+            <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.8" markerHeight="6.8" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#176158"/>
+            </marker>
+            <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#2c4c70"/>
+            </marker>
+          </defs>
+
+          <!-- Shared geometry -->
+          <rect x="6" y="6" width="1028" height="520" rx="14" fill="#fbfaf6" stroke="#dedcd0" stroke-width="1.5"/>
+          <rect x="24" y="24" width="992" height="156" rx="12" fill="#eef7f4" stroke="#176158" stroke-width="2"/>
+          <rect x="24" y="24" width="992" height="32" rx="12" fill="#176158"/>
+          <rect x="24" y="42" width="992" height="14" fill="#176158"/>
+
+          <rect x="44" y="72" width="206" height="90" rx="9" fill="#ffffff" stroke="#8abfb5" stroke-width="1.5"/>
+          <line x1="250" y1="117" x2="278" y2="117" stroke="#176158" stroke-width="2" marker-end="url(#arr-teal)"/>
+          <rect x="282" y="72" width="222" height="90" rx="9" fill="#ffffff" stroke="#8abfb5" stroke-width="1.5"/>
+          <line x1="504" y1="117" x2="532" y2="117" stroke="#176158" stroke-width="2" marker-end="url(#arr-teal)"/>
+          <rect x="536" y="72" width="226" height="90" rx="9" fill="#ffffff" stroke="#8abfb5" stroke-width="1.5"/>
+          <line x1="762" y1="117" x2="790" y2="117" stroke="#176158" stroke-width="2" marker-end="url(#arr-teal)"/>
+          <rect x="794" y="70" width="204" height="94" rx="10" fill="#176158" stroke="#0d443d" stroke-width="1.8"/>
+
+          <!-- Injection arrow -->
+          <path d="M 896 164 L 896 198 L 318 198 L 318 220" fill="none" stroke="#176158" stroke-width="2.6" stroke-dasharray="7 4"/>
+          <rect x="448" y="185" width="336" height="24" rx="12" fill="#ffffff" stroke="#176158" stroke-width="1.6"/>
+
+          <!-- Bottom tier -->
+          <rect x="24" y="220" width="992" height="292" rx="12" fill="#f7f5ef" stroke="#d8d3c5" stroke-width="1.4"/>
+          <rect x="40" y="328" width="58" height="48" rx="8" fill="#ece8de" stroke="#8a8477" stroke-width="1.5"/>
+          <text x="69" y="350" text-anchor="middle" font-family="Georgia,serif" font-size="15.5" font-style="italic" font-weight="700" fill="#22231f">h₀</text>
+          <line x1="98" y1="352" x2="118" y2="352" stroke="#43453e" stroke-width="2" marker-end="url(#arr-dark)"/>
+
+          <!-- Pass 1 -->
+          <rect x="122" y="260" width="442" height="196" rx="11" fill="#ffffff" stroke="#176158" stroke-width="1.9"/>
+          <rect x="122" y="260" width="442" height="27" rx="11" fill="#176158"/>
+          <rect x="122" y="275" width="442" height="12" fill="#176158"/>
+          <rect x="136" y="326" width="76" height="52" rx="8" fill="#f5f2ea" stroke="#c2bbb0" stroke-width="1.2"/>
+          <text x="174" y="349" text-anchor="middle" font-family="SFMono-Regular,monospace" font-size="11.2" font-weight="700" fill="#22231f">attn1</text>
+          <line x1="212" y1="352" x2="226" y2="352" stroke="#43453e" stroke-width="1.7"/>
+          <circle cx="229" cy="352" r="3.5" fill="#43453e"/>
+          <text x="228" y="341" text-anchor="middle" font-family="Georgia,serif" font-size="11.5" font-style="italic" font-weight="700" fill="#43453e">x</text>
+
+          <path d="M 229 352 L 229 316 L 246 316" fill="none" stroke="#6c6d65" stroke-width="1.5" marker-end="url(#arr-dark)"/>
+          <rect x="250" y="297" width="136" height="38" rx="7" fill="#f5f2ea" stroke="#bdb7aa" stroke-width="1.3"/>
+          <text x="318" y="314" text-anchor="middle" font-family="SFMono-Regular,monospace" font-size="10.2" font-weight="700" fill="#43453e">Frozen W_out · x</text>
+          <path d="M 386 316 L 414 316 L 414 338" fill="none" stroke="#6c6d65" stroke-width="1.5" marker-end="url(#arr-dark)"/>
+
+          <path d="M 229 352 L 229 401 L 246 401" fill="none" stroke="#176158" stroke-width="2" marker-end="url(#arr-teal)"/>
+          <rect x="250" y="372" width="136" height="60" rx="8" fill="#d9f2ea" stroke="#176158" stroke-width="2.2"/>
+          <text x="318" y="408" text-anchor="middle" font-family="Georgia,serif" font-size="11.5" font-weight="700" fill="#0d4f46">s · Uᵣ Bᵣ C(x)</text>
+          <path d="M 386 401 L 414 401 L 414 366" fill="none" stroke="#176158" stroke-width="2" marker-end="url(#arr-teal)"/>
+
+          <circle cx="414" cy="352" r="13" fill="#ffffff" stroke="#176158" stroke-width="2"/>
+          <text x="414" y="357" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="15" font-weight="700" fill="#176158">⊕</text>
+          <line x1="427" y1="352" x2="447" y2="352" stroke="#43453e" stroke-width="1.7" marker-end="url(#arr-dark)"/>
+
+          <rect x="451" y="302" width="96" height="44" rx="7" fill="#f5f2ea" stroke="#c2bbb0" stroke-width="1.2"/>
+          <text x="499" y="322" text-anchor="middle" font-family="SFMono-Regular,monospace" font-size="10.6" fill="#43453e">attn2</text>
+          <rect x="451" y="358" width="96" height="46" rx="7" fill="#f7f3f1" stroke="#c8beb8" stroke-width="1.2" stroke-dasharray="4 3"/>
+          <text x="499" y="378" text-anchor="middle" font-family="SFMono-Regular,monospace" font-size="10.2" fill="#6c6d65">ffn.net[2]</text>
+          <line x1="499" y1="346" x2="499" y2="358" stroke="#8a8477" stroke-width="1.2"/>
+
+          <!-- h1 -->
+          <line x1="564" y1="352" x2="578" y2="352" stroke="#176158" stroke-width="2" marker-end="url(#arr-teal)"/>
+          <rect x="581" y="331" width="36" height="42" rx="7" fill="#ebf5f2" stroke="#176158" stroke-width="1.5"/>
+          <text x="599" y="357" text-anchor="middle" font-family="Georgia,serif" font-size="14.5" font-style="italic" font-weight="700" fill="#114d45">h₁</text>
+          <line x1="617" y1="352" x2="631" y2="352" stroke="#2c4c70" stroke-width="2" marker-end="url(#arr-slate)"/>
+
+          <!-- Pass 2 -->
+          <rect x="635" y="260" width="266" height="196" rx="11" fill="#ffffff" stroke="#2c4c70" stroke-width="1.9"/>
+          <rect x="635" y="260" width="266" height="27" rx="11" fill="#2c4c70"/>
+          <rect x="635" y="275" width="266" height="12" fill="#2c4c70"/>
+          <rect x="651" y="302" width="136" height="72" rx="8" fill="#e8f0f9" stroke="#2c4c70" stroke-width="1.8"/>
+          <text x="719" y="324" text-anchor="middle" font-family="SFMono-Regular,monospace" font-size="10.8" font-weight="700" fill="#1f3c5d">Per-Head XSA</text>
+          <text x="719" y="343" text-anchor="middle" font-family="Georgia,serif" font-size="12" fill="#1f3c5d">z ← z − κ·projᵥ(z)</text>
+          <line x1="787" y1="338" x2="804" y2="338" stroke="#2c4c70" stroke-width="1.7" marker-end="url(#arr-slate)"/>
+          <rect x="807" y="302" width="80" height="72" rx="8" fill="#f5f2ea" stroke="#c2bbb0" stroke-width="1.3"/>
+          <text x="847" y="328" text-anchor="middle" font-family="SFMono-Regular,monospace" font-size="10" font-weight="700" fill="#43453e">W_out · x</text>
+          <rect x="651" y="388" width="236" height="28" rx="6" fill="#f9eeec" stroke="#dfb5b1" stroke-width="1.2" stroke-dasharray="4 3"/>
+
+          <!-- RK2 -->
+          <line x1="901" y1="352" x2="919" y2="352" stroke="#2c4c70" stroke-width="2" marker-end="url(#arr-slate)"/>
+          <rect x="922" y="316" width="80" height="72" rx="10" fill="#fbf4e4" stroke="#9a6a1a" stroke-width="1.8"/>
+          <text x="962" y="359" text-anchor="middle" font-family="Georgia,serif" font-size="11.5" fill="#6d480a">h₀+w₁Δ₁</text>
+          <text x="962" y="375" text-anchor="middle" font-family="Georgia,serif" font-size="11.5" fill="#6d480a">+w₂Δ₂</text>
+          <path d="M 69 376 L 69 486 L 962 486 L 962 391" fill="none" stroke="#8a8477" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#arr-dark)"/>
+          <path d="M 599 373 L 599 470 L 946 470 L 946 391" fill="none" stroke="#176158" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arr-teal)"/>
+
+          <!-- Shared math formulas in top boxes -->
+          <text x="58" y="149" font-family="SFMono-Regular,monospace" font-size="10.4" font-weight="600" fill="#176158">(X, Y) ∈ attn1.to_out[0]</text>
+          <text x="296" y="116" font-family="Georgia,serif" font-size="11.8" fill="#22231f">X̃ = C(X)</text>
+          <text x="296" y="136" font-family="Georgia,serif" font-size="11.4" fill="#22231f">T = Ȳ + V_smooth − α·J_jitter</text>
+          <text x="550" y="116" font-family="Georgia,serif" font-size="11.4" fill="#22231f">W = (X̃ᵀX̃ + λI)⁻¹ X̃ᵀ ΔT</text>
+          <text x="550" y="136" font-family="Georgia,serif" font-size="11.4" fill="#176158">SVD₂₄(W) → Uᵣ, Bᵣ</text>
+          <text x="896" y="114" text-anchor="middle" font-family="Georgia,serif" font-size="13.5" font-weight="700" fill="#e6fbf6">ΔW = Uᵣ Bᵣ (r = 24)</text>
+          <text x="896" y="133" text-anchor="middle" font-family="SFMono-Regular,monospace" font-size="10.1" fill="#cbeee6">5120 → 24 → 5120 (0.47%)</text>
+
+          <!-- CHINESE TEXT LAYER -->
+          <g class="zh" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif">
+            <text x="42" y="45" font-size="12.8" font-weight="700" fill="#fff">★ 轴一：Model Edit（推理前一次性权重空间闭式求解 · 0 梯度步 · 仅改 9 个 attn1.to_out[0] · 0 FFN）</text>
+            <text x="58" y="94" font-size="12" font-weight="700" fill="#114d45">① 前向激活采集</text>
+            <text x="58" y="114" font-size="10.7" fill="#43453e">8 条不相交通用运动 Prompt</text>
+            <text x="58" y="131" font-size="10.7" fill="#43453e">探测 9 个目标层输入/输出</text>
+            <text x="296" y="94" font-size="12" font-weight="700" fill="#114d45">② 帧内去均值 &amp; 刚性目标</text>
+            <text x="360" y="116" font-size="10.2" fill="#6c6d65">（去每帧 DC 偏移）</text>
+            <text x="296" y="152" font-size="10.2" fill="#6c6d65">ΔT = T − C(Y)（压跨帧高频撕裂）</text>
+            <text x="550" y="94" font-size="12" font-weight="700" fill="#114d45">③ 闭式降秩岭回归 (RRR)</text>
+            <text x="550" y="152" font-size="10.2" fill="#6c6d65">一步求逆 · 留出 R² &gt; 0 门控</text>
+            <text x="896" y="93" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">④ 低秩权重增量 ΔW</text>
+            <text x="896" y="151" text-anchor="middle" font-size="10.1" fill="#dff8f2">Geo 5层 s=0.95 · Kin 4层 s=0.85</text>
+            <text x="616" y="201" text-anchor="middle" font-size="10.9" font-weight="700" fill="#114d45">▼ 一次性挂载至 9 层低秩旁路（0 反向传播）</text>
+            <text x="42" y="244" font-size="12.5" font-weight="700" fill="#22231f">推理期单对循环层 [b, b+2) 前向数据流：轴一并联改权重（visit = 0）× 轴二 XSA 循环（visit = 1）</text>
+            <text x="69" y="366" text-anchor="middle" font-size="9.6" fill="#6c6d65">输入隐态</text>
+            <text x="136" y="278" font-size="11.4" font-weight="700" fill="#fff">Pass 1 (visit = 0) · 原版主干 + ★ 轴一 Model Edit 旁路</text>
+            <text x="174" y="366" text-anchor="middle" font-size="9.4" fill="#6c6d65">3D 自注意</text>
+            <text x="318" y="328" text-anchor="middle" font-size="9.2" fill="#6c6d65">原版冻结权重 (5120×5120)</text>
+            <text x="318" y="391" text-anchor="middle" font-size="10.4" font-weight="800" fill="#0d4f46">★ Model Edit 旁路</text>
+            <text x="318" y="423" text-anchor="middle" font-size="9.2" fill="#176158">r=24 · 仅 visit=0</text>
+            <text x="499" y="337" text-anchor="middle" font-size="9.2" fill="#6c6d65">未改动</text>
+            <text x="499" y="393" text-anchor="middle" font-size="9.2" font-weight="700" fill="#853c37">锁定 (0 FFN)</text>
+            <text x="343" y="447" text-anchor="middle" font-size="10.1" fill="#114d45">连续经过 b, b+1 两层 → 压制跨帧高频剪切，输出 h₁</text>
+            <text x="649" y="278" font-size="11.4" font-weight="700" fill="#fff">Pass 2 (visit = 1) · ★ 轴二 Model Loop (XSA)</text>
+            <text x="719" y="361" text-anchor="middle" font-size="9.4" font-weight="600" fill="#2c4c70">κ = 0.85 · 禁止复读自身</text>
+            <text x="847" y="345" text-anchor="middle" font-size="9.1" fill="#6c6d65">仅原版权重</text>
+            <text x="847" y="361" text-anchor="middle" font-size="8.8" fill="#853c37">Edit 旁路关</text>
+            <text x="769" y="406" text-anchor="middle" font-size="9.9" font-weight="600" fill="#7d2b25">⏸ 第 2 遍断开 Model Edit 旁路，避免双重放大</text>
+            <text x="768" y="440" text-anchor="middle" font-size="10.1" fill="#2c4c70">强制 Token 与邻近刚体交换多跳共识 → h₂</text>
+            <text x="962" y="340" text-anchor="middle" font-size="11" font-weight="700" fill="#6d480a">RK2 混合</text>
+            <text x="515" y="502" text-anchor="middle" font-size="10.6" fill="#6c6d65">二阶残差融合：Δ₁ = h₁ − h₀, Δ₂ = h₂ − h₁（几何段 w=[0.76, 0.24]，运动段 w=[0.78, 0.22]）</text>
+          </g>
+
+          <!-- ENGLISH TEXT LAYER -->
+          <g class="en" font-family="-apple-system,BlinkMacSystemFont,'Inter',sans-serif">
+            <text x="42" y="45" font-size="12.6" font-weight="700" fill="#fff">★ Axis 1: Model Edit (One-Shot Offline Closed-Form Solve · 0 Grad Steps · 9 attn1.to_out[0] · 0 FFN)</text>
+            <text x="58" y="94" font-size="11.8" font-weight="700" fill="#114d45">① Forward Activation Probe</text>
+            <text x="58" y="114" font-size="10.4" fill="#43453e">8 disjoint general-motion prompts</text>
+            <text x="58" y="131" font-size="10.4" fill="#43453e">Capture I/O at 9 target layers</text>
+            <text x="296" y="94" font-size="11.8" font-weight="700" fill="#114d45">② Centering &amp; Rigid Target</text>
+            <text x="360" y="116" font-size="10.0" fill="#6c6d65">(drop frame DC)</text>
+            <text x="296" y="152" font-size="10.0" fill="#6c6d65">ΔT = T − C(Y) (damps shear)</text>
+            <text x="550" y="94" font-size="11.8" font-weight="700" fill="#114d45">③ Closed-Form RRR</text>
+            <text x="550" y="152" font-size="10.0" fill="#6c6d65">1-shot solve · held-out R² &gt; 0</text>
+            <text x="896" y="93" text-anchor="middle" font-size="11.8" font-weight="700" fill="#fff">④ Low-Rank Delta ΔW</text>
+            <text x="896" y="151" text-anchor="middle" font-size="9.9" fill="#dff8f2">Geo 5 blk s=0.95 · Kin 4 blk s=0.85</text>
+            <text x="616" y="201" text-anchor="middle" font-size="10.7" font-weight="700" fill="#114d45">▼ Mount once onto 9 parallel bypasses (0 Backprop)</text>
+            <text x="42" y="244" font-size="12.3" font-weight="700" fill="#22231f">Inference Flow per Pair [b, b+2): Axis 1 Parallel Edit (visit = 0) × Axis 2 XSA Loop (visit = 1)</text>
+            <text x="69" y="366" text-anchor="middle" font-size="9.4" fill="#6c6d65">Input</text>
+            <text x="136" y="278" font-size="11.2" font-weight="700" fill="#fff">Pass 1 (visit = 0) · Base + ★ Axis 1 Model Edit Bypass</text>
+            <text x="174" y="366" text-anchor="middle" font-size="9.2" fill="#6c6d65">3D Self-Attn</text>
+            <text x="318" y="328" text-anchor="middle" font-size="9.0" fill="#6c6d65">Frozen base weight (5120²)</text>
+            <text x="318" y="391" text-anchor="middle" font-size="10.2" font-weight="800" fill="#0d4f46">★ Model Edit Bypass</text>
+            <text x="318" y="423" text-anchor="middle" font-size="9.0" fill="#176158">r=24 · visit=0 only</text>
+            <text x="499" y="337" text-anchor="middle" font-size="9.0" fill="#6c6d65">Untouched</text>
+            <text x="499" y="393" text-anchor="middle" font-size="9.0" font-weight="700" fill="#853c37">Locked (0 FFN)</text>
+            <text x="343" y="447" text-anchor="middle" font-size="10.0" fill="#114d45">Run blocks b, b+1 → damp temporal shear, emit h₁</text>
+            <text x="649" y="278" font-size="10.2" font-weight="700" fill="#fff">Pass 2 (visit = 1) · ★ Axis 2 Model Loop (XSA)</text>
+            <text x="719" y="361" text-anchor="middle" font-size="9.2" font-weight="600" fill="#2c4c70">κ = 0.85 · no self-echo</text>
+            <text x="847" y="345" text-anchor="middle" font-size="9.0" fill="#6c6d65">Base weight</text>
+            <text x="847" y="361" text-anchor="middle" font-size="8.7" fill="#853c37">Edit OFF</text>
+            <text x="769" y="406" text-anchor="middle" font-size="9.7" font-weight="600" fill="#7d2b25">⏸ Edit bypass disconnected on Pass 2</text>
+            <text x="768" y="440" text-anchor="middle" font-size="10.0" fill="#2c4c70">Force multi-hop rigid-body consensus → h₂</text>
+            <text x="962" y="340" text-anchor="middle" font-size="10.8" font-weight="700" fill="#6d480a">RK2 Blend</text>
+            <text x="515" y="502" text-anchor="middle" font-size="10.4" fill="#6c6d65">2nd-order residual blend: Δ₁ = h₁ − h₀, Δ₂ = h₂ − h₁ (Geo w=[0.76, 0.24], Kin w=[0.78, 0.22])</text>
+          </g>
+        </svg>
+        <figcaption>
+          <span class="zh"><strong>图 2 · <code>Model Edit × Model Loop</code> 双层架构全景图</strong>。<strong>上层（轴一）</strong>在推理前一步闭式算出低秩增量 \(\Delta W = U_r B_r\)，一次性挂载到 9 个 <code>attn1.to_out[0]</code> 并行旁路上；<strong>下层</strong>中，<code>visit=0</code> 融合主干与 Edit 旁路，<code>visit=1</code> 断开 Edit 并启用<strong>轴二（<code>Per-Head XSA</code>）</strong>，最后经 <code>RK2</code> 混合输出。</span>
+          <span class="en"><strong>Figure 2 · Two-Tier <code>Model Edit × Model Loop</code> Architecture</strong>. The <strong>top tier (Axis 1)</strong> computes \(\Delta W = U_r B_r\) once in closed form and attaches it to 9 parallel <code>attn1.to_out[0]</code> bypasses. In the <strong>bottom tier</strong>, <code>visit=0</code> adds the Edit bypass to the frozen projection, while <code>visit=1</code> disconnects Edit and applies <strong>Axis 2 (<code>Per-Head XSA</code>)</strong> before <code>RK2</code> blending.</span>
+        </figcaption>
+      </figure>
+
+      <h3><span class="zh">2.1 轴一：<code>Model Edit</code>（权重空间 · 闭式跨帧刚性校准）</span><span class="en">2.1 Axis 1: <code>Model Edit</code> (Weight Space · Closed-Form Temporal Rigidity)</span></h3>
+      <div class="eq-box">
+        <div class="eq-lbl"><span class="zh">Eq. (1) · 帧内空间去均值</span><span class="en">Eq. (1) · Within-Frame Spatial Centering</span></div>
+        $$\mathcal{C}(X)_{t,s} = X_{t,s} - \frac{1}{H_p W_p}\sum_{s'=1}^{H_p W_p} X_{t,s'}$$
+        <div class="eq-note">
+          <span class="zh">剥离每帧共享的背景亮度与全局直流偏移（DC 成分），防止低秩编辑改偏色调。</span>
+          <span class="en">Strips each frame’s shared background brightness and global DC offset so the low-rank edit never shifts color tone.</span>
+        </div>
+      </div>
+
+      <div class="eq-box">
+        <div class="eq-lbl"><span class="zh">Eq. (2) · 三频带跨帧刚性目标</span><span class="en">Eq. (2) · Three-Band Temporal Rigidity Target</span></div>
+        $$T_{\text{rigid}} = \bar{Y} + V_{\text{smooth}} - \alpha\, J_{\text{jitter}}, \qquad \Delta T = T_{\text{rigid}} - \mathcal{C}(Y)$$
+        <div class="eq-note">
+          <span class="zh">保留静态外观基线 \(\bar{Y}\) 与平滑物理运动 \(V_{\text{smooth}}\)，显式反向惩罚跨帧高频撕裂 \(J_{\text{jitter}}\)——与轴二的空间共识天然正交。</span>
+          <span class="en">Preserves static appearance \(\bar{Y}\) and smooth motion \(V_{\text{smooth}}\) while explicitly penalizing high-frequency jitter \(J_{\text{jitter}}\) — orthogonal to Axis 2’s spatial consensus.</span>
+        </div>
+      </div>
+
+      <div class="eq-box">
+        <div class="eq-lbl"><span class="zh">Eq. (3) · 闭式降秩岭回归 (r = 24, 0 梯度步)</span><span class="en">Eq. (3) · Closed-Form Reduced-Rank Ridge Regression (r = 24, 0 Grad Steps)</span></div>
+        $$W_{\text{ridge}} = \left(\tilde{X}^\top \tilde{X} + \lambda I\right)^{-1} \tilde{X}^\top \Delta T, \qquad U_r \Sigma_r V_r^\top = \operatorname{SVD}_r(W_{\text{ridge}}), \quad B_r = \Sigma_r V_r^\top$$
+        $$\hat{y} = W_{\text{out}}\, x + s \cdot U_r B_r\, \mathcal{C}(x) \qquad (\text{visit}=0,\ R^2_{\text{val}} > 0)$$
+        <div class="eq-note">
+          <span class="zh">秩 \(r=24\) 仅占 \(5120 \times 5120\) 的 <strong>\(0.47\%\)</strong>；几何段 <code>[12,14,15,20,21]</code> 取 \(s_{\text{geo}}=0.95\)，运动段 <code>[26,27,29,30]</code> 取 \(s_{\text{kin}}=0.85\)。</span>
+          <span class="en">Rank \(r=24\) is only <strong>\(0.47\%\)</strong> of \(5120\); Stage 1 Geo <code>[12,14,15,20,21]</code> uses \(s_{\text{geo}}=0.95\), Stage 2 Kin <code>[26,27,29,30]</code> uses \(s_{\text{kin}}=0.85\).</span>
+        </div>
+      </div>
+
+      <h3><span class="zh">2.2 轴二：<code>Model Loop</code>（激活空间 · 成对 RK2 + 逐头 XSA）</span><span class="en">2.2 Axis 2: <code>Model Loop</code> (Activation Space · Paired RK2 + Per-Head XSA)</span></h3>
+      <div class="eq-box">
+        <div class="eq-lbl"><span class="zh">Eq. (4) · 成对半开切片二阶阻尼循环</span><span class="en">Eq. (4) · Paired Half-Open RK2 Block Recursion</span></div>
+        $$h_1 = \mathcal{F}_{[b,b+2)}^{(0)}(h_0), \qquad h_2 = \mathcal{F}_{[b,b+2)}^{(1)}(h_1), \qquad h_{\text{out}} = h_0 + w_1(h_1 - h_0) + w_2(h_2 - h_1)$$
+        <div class="eq-note">
+          <span class="zh">几何段 <code>[12,14), [14,16), [20,22)</code> 取 \((0.76, 0.24)\)；运动段 <code>[26,28), [29,31)</code> 取 \((0.78, 0.22)\)。</span>
+          <span class="en">Geo pairs <code>[12,14), [14,16), [20,22)</code> use \((0.76, 0.24)\); Kin pairs <code>[26,28), [29,31)</code> use \((0.78, 0.22)\).</span>
+        </div>
+      </div>
+
+      <div class="eq-box">
+        <div class="eq-lbl"><span class="zh">Eq. (5) · 逐头排他自注意力 (XSA, 仅 visit = 1)</span><span class="en">Eq. (5) · Per-Head Exclusive Self-Attention (XSA, visit = 1 only)</span></div>
+        $$z_{i,h}^{\text{XSA}} = z_{i,h} - \kappa \frac{\langle z_{i,h},\, v_{i,h}\rangle}{\|v_{i,h}\|_2^2 + \epsilon}\, v_{i,h}, \qquad \kappa = 0.85,\quad \epsilon = 10^{-6}$$
+        <div class="eq-note">
+          <span class="zh">减去 Token 自身 Value 平行分量后，第 2 遍被迫从邻近刚体表面与棱角汲取多跳共识，把水花隔开的黄蓝两半重新拉回同一个刚体。</span>
+          <span class="en">Subtracting each token’s own Value projection forces Pass 2 to pull multi-hop consensus from neighboring rigid surfaces and corners, re-binding occluded yellow and blue halves.</span>
+        </div>
+      </div>
+
+      <div class="schedule-wrap">
+        <div class="schedule-title">
+          <span><span class="zh">2.3 30 步 UniPC 噪声分段时钟（Profile A · +0 额外去噪步）</span><span class="en">2.3 30-Step UniPC σ-Schedule (Profile A · +0 Extra Denoising Steps)</span></span>
+          <span style="color:var(--teal);font:600 11.8px var(--mono)"><span class="zh">互不重叠 · 第 23–30 步硬截断</span><span class="en">Disjoint · Hard cutoff steps 23–30</span></span>
+        </div>
+        <div class="schedule-bar">
+          <div class="seg off">
+            <strong><span class="zh">第 1–2 步</span><span class="en">Steps 1–2</span></strong>
+            \(\sigma &gt; 0.985\)<br>
+            <span class="zh">全部关闭<br>锁原生构图</span><span class="en">ALL OFF<br>Lock layout</span>
+          </div>
+          <div class="seg geo">
+            <strong><span class="zh">Stage 1 · 几何段（第 3–14 步）</span><span class="en">Stage 1 · Geometry (Steps 3–14)</span></strong>
+            \(\sigma \in [0.78,\, 0.985]\)<br>
+            Edit: <code>[12,14,15,20,21]</code> (\(s=0.95\))<br>
+            Loop: <code>[12,14)[14,16)[20,22)</code>
+          </div>
+          <div class="seg kin">
+            <strong><span class="zh">Stage 2 · 运动段（第 15–22 步）</span><span class="en">Stage 2 · Kinematics (Steps 15–22)</span></strong>
+            \(\sigma \in [0.55,\, 0.78)\)<br>
+            Edit: <code>[26,27,29,30]</code> (\(s=0.85\))<br>
+            Loop: <code>[26,28)[29,31)</code>
+          </div>
+          <div class="seg off">
+            <strong><span class="zh">第 23–30 步</span><span class="en">Steps 23–30</span></strong>
+            \(\sigma &lt; 0.55\)<br>
+            <span class="zh">硬截断全关<br>保水花锐度</span><span class="en">Hard Cutoff<br>Crisp detail</span>
+          </div>
+        </div>
+        <div class="seg-axis">
+          <span>Step 1 (σ=1.00)</span>
+          <span>Step 3 (σ=0.985)</span>
+          <span>Step 15 (σ=0.78)</span>
+          <span>Step 23 (σ=0.55)</span>
+          <span>Step 30 (σ=0.09)</span>
+        </div>
+      </div>
+
+      <!-- §03 -->
+      <h2 id="sec-3">
+        <span class="sec-kicker"><span class="zh">§03 · 设计理由</span><span class="en">§03 · Rationale</span></span>
+        <span class="zh">为什么选择这样的设计？（五个实测依据）</span>
+        <span class="en">Why This Design? (Five Empirical Reasons)</span>
+      </h2>
+
+      <div class="why-item">
+        <div class="why-idx">1</div>
+        <div class="why-body">
+          <h4><span class="zh">为什么只改 <code>attn1.to_out[0]</code>，严格 <code>0 FFN</code>？</span><span class="en">Why Edit Only <code>attn1.to_out[0]</code> with <code>0 FFN</code>?</span></h4>
+          <p>
+            <span class="zh"><code>attn1</code> 负责跨帧时空几何路由，而逐 Token 的 <code>ffn.net[2]</code> 存储外观与颜色记忆。留出提示词上 <code>attn1</code> 的闭式回归 \(R^2\) 全层领先 <code>ffn</code> <strong>\(+49\% \sim +75\%\)</strong>，且零 FFN 改动完全避免了木块颜色发褐或褪色。</span>
+            <span class="en"><code>attn1</code> routes spatio-temporal geometry across frames, whereas token-wise <code>ffn.net[2]</code> stores color/appearance memory. On held-out prompts, <code>attn1</code> beats <code>ffn</code> in closed-form \(R^2\) by <strong>\(+49\% \sim +75\%\)</strong> on every layer, eliminating color shifts.</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="why-item">
+        <div class="why-idx">2</div>
+        <div class="why-body">
+          <h4><span class="zh">为什么选 <code>L12–15, 20–21</code> 与 <code>L26–30</code>，避开死谷与高 DC 层？</span><span class="en">Why <code>L12–15, 20–21</code> &amp; <code>L26–30</code> (Avoiding Valley &amp; Blur Trap)?</span></h4>
+          <p>
+            <span class="zh">实测 40 层图谱（<code>sj_atlas_14b.json</code>，\(\sigma=0.85\)，图 3）：<code>L07–11</code> 为负余弦阻尼层；<code>L17–23</code> 是运动雅可比最低死谷（\(J_m=3.13\sim3.61\)）；<code>L31–37</code> 的直流占比飙升至 <strong>\(49.1\%\sim88.6\%\)</strong>（一循环即发糊）。唯有 <code>L14</code>（\(J_m=5.70,\ \cos_C=+0.036,\ \text{DC}=9.3\%\)）、最低 DC 锚定层 <code>L20</code>（\(1.5\%\)）与 <code>L26–29</code>（\(J_m=4.87\sim5.73,\ \text{DC}\le15.8\%\)）兼具高杠杆与高清晰度。</span>
+            <span class="en">Measured across all 40 layers (<code>sj_atlas_14b.json</code>, \(\sigma=0.85\), Figure 3): <code>L07–11</code> are negative-cosine dampers; <code>L17–23</code> form the lowest-Jacobian dead valley (\(J_m=3.13\sim3.61\)); <code>L31–37</code> hit <strong>\(49.1\%\sim88.6\%\) DC</strong> (severe blur trap). Only <code>L14</code> (\(5.70,\ +0.036,\ 9.3\%\)), the lowest-DC anchor <code>L20</code> (\(1.5\%\)), and <code>L26–29</code> (\(4.87\sim5.73,\ \le15.8\%\)) balance high leverage with sharpness.</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- BILINGUAL LAYER ATLAS SVG -->
+      <figure class="fig-card">
+        <svg viewBox="0 0 1040 315" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Measured 40-layer Motion Jacobian Jm and DC Ratio in Wan2.1-T2V-14B">
+          <rect x="0" y="0" width="1040" height="315" rx="10" fill="#fff"/>
+          <rect x="340.8" y="46" width="89.6" height="200" fill="#e1f2ee" opacity="0.88"/>
+          <rect x="452.8" y="46" width="134.4" height="200" fill="#f3f1eb" opacity="0.85"/>
+          <rect x="508.8" y="46" width="22.4" height="200" fill="#cce8e1" opacity="0.72"/>
+          <rect x="654.4" y="46" width="89.6" height="200" fill="#e6eff8" opacity="0.9"/>
+          <rect x="766.4" y="46" width="179.2" height="200" fill="#f9eae8" opacity="0.88"/>
+
+          <g stroke="#e6e2d8" stroke-width="1">
+            <line x1="72" y1="246" x2="968" y2="246"/><line x1="72" y1="206" x2="968" y2="206"/>
+            <line x1="72" y1="166" x2="968" y2="166"/><line x1="72" y1="126" x2="968" y2="126"/>
+            <line x1="72" y1="86" x2="968" y2="86"/><line x1="72" y1="46" x2="968" y2="46"/>
+          </g>
+          <g font-family="SFMono-Regular,monospace" font-size="10.8" fill="#176158" text-anchor="end">
+            <text x="64" y="250">0</text><text x="64" y="210">2</text><text x="64" y="170">4</text>
+            <text x="64" y="130">6</text><text x="64" y="90">8</text><text x="64" y="50">10</text>
+          </g>
+          <g font-family="SFMono-Regular,monospace" font-size="10.8" fill="#853c37" text-anchor="start">
+            <text x="976" y="250">0%</text><text x="976" y="210">20%</text><text x="976" y="170">40%</text>
+            <text x="976" y="130">60%</text><text x="976" y="90">80%</text><text x="976" y="50">100%</text>
+          </g>
+          <g font-family="SFMono-Regular,monospace" font-size="10.4" fill="#555" text-anchor="middle">
+            <text x="139.2" y="264">L03</text><text x="228.8" y="264">L07</text><text x="318.4" y="264">L11</text>
+            <text x="385.6" y="264" font-weight="700" fill="#176158">L14★</text><text x="452.8" y="264">L17</text>
+            <text x="520.0" y="264" font-weight="700" fill="#176158">L20★</text><text x="587.2" y="264">L23</text>
+            <text x="654.4" y="264" font-weight="700" fill="#2c4c70">L26★</text>
+            <text x="721.6" y="264" font-weight="700" fill="#2c4c70">L29★</text>
+            <text x="766.4" y="264" fill="#853c37">L31</text><text x="833.6" y="264">L34</text>
+            <text x="900.8" y="264" fill="#853c37">L37</text>
+          </g>
+          <polyline fill="none" stroke="#176158" stroke-width="2.6" stroke-linejoin="round"
+            points="139.2,71.2 228.8,99.2 318.4,134.0 385.6,132.0 452.8,175.4 520.0,173.8 587.2,183.4 654.4,148.6 721.6,131.4 766.4,131.2 833.6,140.0 900.8,146.8"/>
+          <polyline fill="none" stroke="#853c37" stroke-width="2.2" stroke-dasharray="6 4" stroke-linejoin="round"
+            points="139.2,186.2 228.8,237.4 318.4,231.0 385.6,227.4 452.8,227.4 520.0,243.0 587.2,218.2 654.4,229.8 721.6,214.4 766.4,147.8 833.6,190.6 900.8,68.8"/>
+          <g fill="#176158" stroke="#fff" stroke-width="1.5">
+            <circle cx="139.2" cy="71.2" r="4"/><circle cx="228.8" cy="99.2" r="4"/><circle cx="318.4" cy="134.0" r="4"/>
+            <circle cx="385.6" cy="132.0" r="6"/><circle cx="452.8" cy="175.4" r="4"/><circle cx="520.0" cy="173.8" r="5.5"/>
+            <circle cx="587.2" cy="183.4" r="4"/><circle cx="654.4" cy="148.6" r="5.6" fill="#2c4c70"/>
+            <circle cx="721.6" cy="131.4" r="5.6" fill="#2c4c70"/><circle cx="766.4" cy="131.2" r="4"/>
+            <circle cx="833.6" cy="140.0" r="4"/><circle cx="900.8" cy="146.8" r="4"/>
+          </g>
+          <g fill="#853c37" stroke="#fff" stroke-width="1.3">
+            <circle cx="139.2" cy="186.2" r="3.5"/><circle cx="228.8" cy="237.4" r="3.5"/><circle cx="318.4" cy="231.0" r="3.5"/>
+            <circle cx="385.6" cy="227.4" r="3.8"/><circle cx="452.8" cy="227.4" r="3.5"/><circle cx="520.0" cy="243.0" r="4.2"/>
+            <circle cx="587.2" cy="218.2" r="3.5"/><circle cx="654.4" cy="229.8" r="3.8"/><circle cx="721.6" cy="214.4" r="3.8"/>
+            <circle cx="766.4" cy="147.8" r="4.7"/><circle cx="833.6" cy="190.6" r="3.8"/><circle cx="900.8" cy="68.8" r="5.1"/>
+          </g>
+          <g font-family="-apple-system,sans-serif" font-size="10.2" font-weight="600">
+            <text x="385.6" y="121" text-anchor="middle" fill="#114d45">5.70</text>
+            <text x="587.2" y="198" text-anchor="middle" fill="#6c6d65">3.13</text>
+            <text x="520.0" y="236" text-anchor="middle" fill="#853c37">1.5%</text>
+            <text x="721.6" y="120" text-anchor="middle" fill="#2c4c70">5.73</text>
+            <text x="774" y="170" text-anchor="start" fill="#853c37">49.1%</text>
+            <text x="890" y="72" text-anchor="end" fill="#853c37">88.6%</text>
+          </g>
+          <line x1="210" y1="290" x2="236" y2="290" stroke="#176158" stroke-width="2.6"/><circle cx="223" cy="290" r="3.8" fill="#176158"/>
+          <line x1="590" y1="290" x2="616" y2="290" stroke="#853c37" stroke-width="2.2" stroke-dasharray="6 4"/><circle cx="603" cy="290" r="3.5" fill="#853c37"/>
+
+          <g class="zh" font-family="-apple-system,'PingFang SC',sans-serif">
+            <text x="72" y="26" font-size="13.2" font-weight="700" fill="#22231f">Wan2.1-T2V-14B 实测 40 层运动雅可比 Jₘ 与直流占比 DC%（σ = 0.85 · sj_atlas_14b.json）</text>
+            <text x="385.6" y="61" text-anchor="middle" font-size="10.2" font-weight="700" fill="#176158">Geo L12–15</text>
+            <text x="520" y="61" text-anchor="middle" font-size="10" font-weight="600" fill="#7c776c">低 Jₘ 死谷 (L17–23)</text>
+            <text x="699.2" y="61" text-anchor="middle" font-size="10.2" font-weight="700" fill="#2c4c70">Kin L26–30</text>
+            <text x="856" y="61" text-anchor="middle" font-size="10.2" font-weight="700" fill="#853c37">高 DC 模糊陷阱 (L31+)</text>
+            <text x="20" y="146" transform="rotate(-90 20 146)" text-anchor="middle" font-size="11.2" font-weight="700" fill="#176158">运动雅可比 Jₘ</text>
+            <text x="1024" y="146" transform="rotate(90 1024 146)" text-anchor="middle" font-size="11.2" font-weight="700" fill="#853c37">直流占比 DC%</text>
+            <text x="243" y="294" font-size="11.3" fill="#43453e">运动雅可比 Jₘ（越高越推得动刚体）</text>
+            <text x="623" y="294" font-size="11.3" fill="#43453e">直流占比 DC%（过高易发糊）</text>
+          </g>
+          <g class="en" font-family="-apple-system,'Inter',sans-serif">
+            <text x="72" y="26" font-size="13.2" font-weight="700" fill="#22231f">Measured 40-Layer Motion Jacobian Jₘ &amp; DC Ratio in Wan2.1-T2V-14B (σ = 0.85 · sj_atlas_14b.json)</text>
+            <text x="385.6" y="61" text-anchor="middle" font-size="10.2" font-weight="700" fill="#176158">Geo L12–15</text>
+            <text x="520" y="61" text-anchor="middle" font-size="10" font-weight="600" fill="#7c776c">Dead Valley (L17–23)</text>
+            <text x="699.2" y="61" text-anchor="middle" font-size="10.2" font-weight="700" fill="#2c4c70">Kin L26–30</text>
+            <text x="856" y="61" text-anchor="middle" font-size="10.2" font-weight="700" fill="#853c37">High-DC Blur Trap (L31+)</text>
+            <text x="20" y="146" transform="rotate(-90 20 146)" text-anchor="middle" font-size="11.2" font-weight="700" fill="#176158">Motion Jacobian Jₘ</text>
+            <text x="1024" y="146" transform="rotate(90 1024 146)" text-anchor="middle" font-size="11.2" font-weight="700" fill="#853c37">DC Ratio %</text>
+            <text x="243" y="294" font-size="11.3" fill="#43453e">Motion Jacobian Jₘ (higher = stronger leverage)</text>
+            <text x="623" y="294" font-size="11.3" fill="#43453e">DC Ratio % (high = blur trap)</text>
+          </g>
+        </svg>
+        <figcaption>
+          <span class="zh"><strong>图 3 · 40 层实测敏感度图谱</strong>（<code>sj_atlas_14b.json</code>）。直接解释为何选 <code>L12–15, 20</code> 与 <code>L26–30</code>，并避开低敏死谷与高 DC 模糊层。</span>
+          <span class="en"><strong>Figure 3 · Measured 40-Layer Sensitivity Atlas</strong> (<code>sj_atlas_14b.json</code>). Explains why we target <code>L12–15, 20</code> and <code>L26–30</code> while escaping the dead valley and high-DC blur layers.</span>
+        </figcaption>
+      </figure>
+
+      <div class="why-item">
+        <div class="why-idx">3</div>
+        <div class="why-body">
+          <h4><span class="zh">为什么用成对 <code>[b, b+2)</code> + <code>XSA</code>，而不是原样重复？</span><span class="en">Why Paired <code>[b, b+2)</code> + <code>XSA</code> Instead of Naive Repeat?</span></h4>
+          <p>
+            <span class="zh">原样重跑同一层会把自身特征反复叠加造成发糊；成对 <code>[b, b+2)</code> 配合 <code>visit=1</code> 的 <code>XSA</code>（Eq. 5）剥离自身 Value 分量，再由二阶 <code>RK2</code> 阻尼融合，既防“复读糊化”又达成多跳刚体对齐。</span>
+            <span class="en">Naively repeating a block amplifies self-echo and blurs frames. Pairing <code>[b, b+2)</code> with <code>XSA</code> on <code>visit=1</code> removes self-Value echo and blends via 2nd-order <code>RK2</code>, restoring multi-hop rigid alignment without blur.</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="why-item">
+        <div class="why-idx">4</div>
+        <div class="why-body">
+          <h4><span class="zh">为什么护住第 1–2 步，并在第 22 步硬截断？</span><span class="en">Why Protect Steps 1–2 &amp; Hard-Cut Steps 23–30?</span></h4>
+          <p>
+            <span class="zh">护住第 1–2 步（\(\sigma&gt;0.985\)）能 <strong>100% 锁定与 Base 相同的机位、斜坡和滚球节奏</strong>；第 23–30 步（\(\sigma&lt;0.55\)）负责渲染水花飞沫与木纹锐度，硬截断后交给原版收尾，画面既稳又锐。</span>
+            <span class="en">Leaving Steps 1–2 (\(\sigma&gt;0.985\)) untouched locks <strong>exact 1:1 camera angle and ball timing</strong> with Base. Steps 23–30 (\(\sigma&lt;0.55\)) render fine splash droplets and wood grain; cutting both axes lets the base denoiser finish crisply.</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="why-item">
+        <div class="why-idx">5</div>
+        <div class="why-body">
+          <h4><span class="zh">为什么 Edit 不模仿 Loop 的残差？</span><span class="en">Why Not Train Edit on the Loop Residual?</span></h4>
+          <p>
+            <span class="zh"><code>rk2_loop</code> 本身已添加 \(w_2(h_2 - h_1)\)。若再把 Edit 目标设成 \(Y_2 - Y_1\)，两轴方向高度共线而失去协同；保持<strong>时间刚性 <code>Edit</code> × 空间去自指 <code>Loop</code></strong>，两轴才能各自补齐短板。</span>
+            <span class="en">Since <code>rk2_loop</code> already injects \(w_2(h_2 - h_1)\), regressing Edit onto \(Y_2 - Y_1\) makes the two axes collinear and erases synergy. Separating <strong>temporal rigidity (<code>Edit</code>)</strong> from <strong>spatial consensus (<code>Loop</code>)</strong> restores genuine complementarity.</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- §04 -->
+      <h2 id="sec-4">
+        <span class="sec-kicker"><span class="zh">§04 · 实证消融</span><span class="en">§04 · Evidence</span></span>
+        <span class="zh">Case #42（81 帧 / 5.06s）完整 2×2 正交消融</span>
+        <span class="en">Case #42 (81f / 5.06s): Full 2×2 Orthogonal Ablation</span>
+      </h2>
+
+      <div class="prompt-box">
+        <span class="plabel"><span class="zh">Case #42 Prompt（中英对照）</span><span class="en">Case #42 Verbatim Prompt (Bilingual)</span></span>
+        <div class="zh">“平视特写：左侧光滑浅色木斜坡直通右侧半满平静清水的透明长方体玻璃水缸缸沿；一颗亮哑光红球沿斜坡快速滚下，撞击缸沿上黄下蓝的双色实心木立方体，将刚性黄蓝木块直接撞入水中激起清晰水花与上升气泡，随后上浮并在水面直立漂稳，固定机位，明亮棚拍光线。”</div>
+        <div class="en">“Eye-level close-up video of a smooth light-wood ramp on the left leading directly to the rim of a clear rectangular glass aquarium half-filled with calm water on the right: a bright matte-red ball rolls rapidly down the ramp and strikes a solid two-tone wooden cube painted solid yellow on top and solid blue on bottom at the tank rim, knocking the rigid yellow-blue cube straight into the water with clear splashes and rising bubbles before it bobs back up to float upright at the surface, fixed camera, bright studio lighting.”</div>
+      </div>
+
+      <figure class="fig-card featured">
+        <img src="editloop_dit/blog_zoom_f46_f80.jpg" alt="Case 42 bilingual underwater zoom crop f46 to f80">
+        <figcaption>
+          <span class="zh"><strong>图 4 · 水下局部高清放大（<code>f46 → f80</code>，裁剪 <code>x=[350,825], y=[130,415]</code>）</strong>。红框处 <code>14B Base</code> 在 <code>f57</code> 开始裂开并在 <code>f69–80</code> 彻底分成两块；<code>Edit Only</code> 止住撕裂但边缘略软；<code>Loop A Only</code> 挺括但 <code>f46</code> 上沿略渗蓝；<strong>绿框处 <code>Edit + Loop A (Ours)</code> 在全部 4 帧均保持最锐 90° 刚体边缘与最纯净黄蓝双面。</strong></span>
+          <span class="en"><strong>Figure 4 · Underwater Zoom Crop (<code>f46 → f80</code>, <code>x=[350,825], y=[130,415]</code>)</strong>. In red, <code>14B Base</code> starts tearing at <code>f57</code> and separates into two pieces at <code>f69–80</code>. <code>Edit Only</code> stops the split with softer edges; <code>Loop A Only</code> stays intact with minor <code>f46</code> blue bleed. <strong>In green, <code>Edit + Loop A (Ours)</code> holds the sharpest 90° rigid edges and cleanest yellow/blue faces across all four frames.</strong></span>
+        </figcaption>
+      </figure>
+
+      <figure class="fig-card">
+        <img src="editloop_dit/strip4_case_42_final.jpg" alt="Case 42 full 8-frame strip">
+        <figcaption>
+          <span class="zh"><strong>图 5 · 全轨迹 8 帧接触图（<code>f00 → f80</code>）</strong>。<code>f00–f23</code> 四臂构图、斜坡与红球出发时机几乎完全重合；差异集中发生在 <code>f46–f80</code> 的入水上浮阶段。</span>
+          <span class="en"><strong>Figure 5 · Full 8-Frame Trajectory Strip (<code>f00 → f80</code>)</strong>. Across <code>f00–f23</code>, all four arms share nearly identical framing, ramp geometry, and ball timing; divergence concentrates in the <code>f46–f80</code> splash-and-buoyancy phase.</span>
+        </figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th><span class="zh">实验臂（81f）</span><span class="en">Arm (81f)</span></th>
+              <th class="num"><span class="zh">锐度</span><span class="en">Sharp</span></th>
+              <th class="num"><span class="zh">对比 Base</span><span class="en">vs Base</span></th>
+              <th class="num">MAD / p95</th>
+              <th class="num"><span class="zh">耗时 (VRAM)</span><span class="en">Time (VRAM)</span></th>
+              <th><span class="zh">肉眼物理判定</span><span class="en">Visual Verdict</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>① 14B Base</strong><br><code>w14b_base</code></td>
+              <td class="num">157.84</td><td class="num">—</td><td class="num">—</td><td class="num">762.7s (32.9G)</td>
+              <td><span class="badge fail"><span class="zh">撕裂失效</span><span class="en">Split</span></span> <span class="zh"><code>f57–80</code> 裂成两半</span><span class="en"><code>f57–80</code> two pieces</span></td>
+            </tr>
+            <tr>
+              <td><strong>② Edit Only</strong><br><code>0 Loop · 9 attn1</code></td>
+              <td class="num">196.98</td><td class="num">+24.8%</td><td class="num">6.28 / 27.0</td><td class="num">760.2s (34.2G)</td>
+              <td><span class="badge ok"><span class="zh">单轴修复</span><span class="en">Partial</span></span> <span class="zh">不撕裂，边缘略软</span><span class="en">Intact, softer edge</span></td>
+            </tr>
+            <tr>
+              <td><strong>③ Loop A Only</strong><br><code>0 Edit · 5 pairs</code></td>
+              <td class="num">203.44</td><td class="num">+28.9%</td><td class="num">7.13 / 28.0</td><td class="num">872.2s (35.6G)</td>
+              <td><span class="badge ok"><span class="zh">单轴修复</span><span class="en">Partial</span></span> <span class="zh"><code>f46</code> 上沿略渗蓝</span><span class="en">Minor <code>f46</code> bleed</span></td>
+            </tr>
+            <tr class="winner">
+              <td><strong>④ Edit + Loop A</strong><br><code>Ours · 9×5</code></td>
+              <td class="num">220.26</td><td class="num">+39.5%</td><td class="num">7.57 / 30.0</td><td class="num">830.4s (35.6G)</td>
+              <td><span class="badge win"><span class="zh">双轴最佳</span><span class="en">Best</span></span> <span class="zh">零撕裂零渗色 90°</span><span class="en">Zero tear, crisp 90°</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout gold">
+        <b class="ct"><span class="zh">诚实记录</span><span class="en">Honest Note</span></b>
+        <span class="zh">以上锐度源自原始 <code>metrics.json</code>（<code>Base 157.84 → Edit 196.98 → Loop A 203.44 → Ours 220.26</code>），我们始终以图 4 的局部肉眼刚体完整性为准，而非仅看单一自动指标。</span>
+        <span class="en">Sharpness figures come verbatim from <code>metrics.json</code> (<code>157.84 → 196.98 → 203.44 → 220.26</code>); acceptance is judged strictly by visual rigid-body integrity in Figure 4, never by a proxy metric alone.</span>
+      </div>
+
+      <!-- §05 -->
+      <h2 id="sec-5">
+        <span class="sec-kicker"><span class="zh">§05 · 超参归档</span><span class="en">§05 · Recipe</span></span>
+        <span class="zh">极简可复现配方卡</span>
+        <span class="en">Minimal Reproducible Recipe Card</span>
+      </h2>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th><span class="zh">维度</span><span class="en">Component</span></th>
+              <th><span class="zh">参数</span><span class="en">Setting</span></th>
+              <th><span class="zh">锁定值</span><span class="en">Locked Value</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong><span class="zh">骨干与采样</span><span class="en">Backbone &amp; Sampler</span></strong></td>
+              <td><span class="zh">模型 / 步数 / CFG</span><span class="en">Model / Steps / CFG</span></td>
+              <td><code>Wan2.1-T2V-14B</code> (40L) · 30 UniPC · <code>shift=3.0</code> · <code>CFG=5.0</code></td>
+            </tr>
+            <tr>
+              <td><strong><span class="zh">轴一 · Edit 靶点</span><span class="en">Axis 1 · Edit Target</span></strong></td>
+              <td><span class="zh">9 个矩阵</span><span class="en">9 matrices</span></td>
+              <td><code>attn1.to_out[0]</code> (<strong><code>0 FFN, 0 attn2</code></strong>) · <code>visit=0</code></td>
+            </tr>
+            <tr>
+              <td><strong><span class="zh">轴一 · Edit 求解</span><span class="en">Axis 1 · Solve</span></strong></td>
+              <td><span class="zh">校准集 / 秩 / 强度</span><span class="en">Calib / Rank / Scale</span></td>
+              <td><span class="zh">8 条不相交运动词</span><span class="en">8 disjoint motion prompts</span> · <code>r=24</code> · Geo <code>0.95</code> / Kin <code>0.85</code></td>
+            </tr>
+            <tr>
+              <td><strong><span class="zh">轴二 · Loop 切片</span><span class="en">Axis 2 · Loop Pairs</span></strong></td>
+              <td><span class="zh">5 对半开切片 (K=2)</span><span class="en">5 half-open pairs (K=2)</span></td>
+              <td>Geo <code>[12,14)[14,16)[20,22)</code> <code>0.76:0.24</code> · Kin <code>[26,28)[29,31)</code> <code>0.78:0.22</code></td>
+            </tr>
+            <tr>
+              <td><strong><span class="zh">轴二 · XSA</span><span class="en">Axis 2 · XSA</span></strong></td>
+              <td><span class="zh">仅 visit=1</span><span class="en">visit=1 only</span></td>
+              <td>\(\kappa=0.85,\ \epsilon=10^{-6}\)</td>
+            </tr>
+            <tr>
+              <td><strong><span class="zh">σ 窗口</span><span class="en">σ Window</span></strong></td>
+              <td><span class="zh">启停区间</span><span class="en">Active Steps</span></td>
+              <td><span class="zh">1–2 关 · 3–14 Geo · 15–22 Kin · 23–30 硬关</span><span class="en">1–2 OFF · 3–14 Geo · 15–22 Kin · 23–30 OFF</span></td>
+            </tr>
+            <tr>
+              <td><strong><span class="zh">额外开销</span><span class="en">Overhead</span></strong></td>
+              <td><span class="zh">去噪步 / 时间 / 显存</span><span class="en">Steps / Time / VRAM</span></td>
+              <td><strong><code>+0</code></strong> <span class="zh">步</span><span class="en">steps</span> · <code>+8.9%</code> (830.4s) · <code>32.9 → 35.6 GB</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <footer>
+        <span>
+          <span class="zh">作者：<strong>杨若峰（Ruofeng Yang）</strong> · 上海交通大学 · 2027 · EditLoop-DiT（Wan2.1-T2V-14B 免训练双轴方法）</span>
+          <span class="en">Author: <strong>Ruofeng Yang</strong> · Shanghai Jiao Tong University · 2027 · EditLoop-DiT (Wan2.1-T2V-14B Training-Free)</span>
+        </span>
+        <span>
+          <a href="../index.html#blog"><span class="zh">博客目录</span><span class="en">Blog Index</span></a> ·
+          <a href="diffusion_representation_manifold.html"><span class="zh">姊妹篇：Looped-DiT</span><span class="en">Looped-DiT Essay</span></a> ·
+          <a href="https://github.com/wanshuiyin/ARIS-in-AI-Offer" target="_blank" rel="noopener">GitHub</a> ·
+          <a href="https://wanshuiyin.github.io/" target="_blank" rel="noopener">wanshuiyin.github.io</a>
+        </span>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<div id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Zoomed figure preview">
+  <img src="" alt="">
+  <div class="lb-cap"></div>
+</div>
+
+<script>
+(function(){
+  // 1. Bilingual toggle with URL ?lang= + localStorage persistence
+  var btnZh = document.getElementById('btnZh');
+  var btnEn = document.getElementById('btnEn');
+  function setLang(lang, persist){
+    var isZh = (lang !== 'en');
+    document.documentElement.lang = isZh ? 'zh-CN' : 'en';
+    document.title = isZh
+      ? 'EditLoop-DiT：Model Edit × Model Loop 免训练修复视频 DiT 刚体撕裂 · Ruofeng Yang 杨若峰'
+      : 'EditLoop-DiT: Training-Free Rigid-Body Stabilization in Video DiTs · Ruofeng Yang';
+    btnZh.setAttribute('aria-pressed', isZh ? 'true' : 'false');
+    btnEn.setAttribute('aria-pressed', isZh ? 'false' : 'true');
+    if (persist) {
+      try { localStorage.setItem('aris-editloop-dit-lang', isZh ? 'zh-CN' : 'en'); } catch(e){}
+      try {
+        var u = new URL(location.href);
+        u.searchParams.set('lang', isZh ? 'zh' : 'en');
+        history.replaceState(history.state, '', u.toString());
+      } catch(e){}
+    }
+    if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
+      window.MathJax.typesetPromise().catch(function(){});
+    }
+  }
+  btnZh.addEventListener('click', function(){ setLang('zh-CN', true); });
+  btnEn.addEventListener('click', function(){ setLang('en', true); });
+  setLang(document.documentElement.lang === 'en' ? 'en' : 'zh-CN', false);
+
+  // 2. Unified video demo controls (1x2 <-> 2x2 preserving playback position)
+  var FPS = 16, MAX_F = 80;
+  var vid = document.getElementById('heroVideo');
+  var stage = document.getElementById('heroStage');
+  var playBtn = document.getElementById('playBtn');
+  var replayBtn = document.getElementById('replayBtn');
+  var speedSel = document.getElementById('speedSel');
+  var scrub = document.getElementById('frameScrub');
+  var readout = document.getElementById('frameReadout');
+  var fsBtn = document.getElementById('fsBtn');
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.mode-tab'));
+  var jumps = Array.prototype.slice.call(document.querySelectorAll('.jump-btn'));
+
+  function syncPlayLabel(){
+    var paused = vid.paused;
+    playBtn.innerHTML = paused
+      ? '<span class="zh">▶ 播放</span><span class="en">▶ Play</span>'
+      : '<span class="zh">⏸ 暂停</span><span class="en">⏸ Pause</span>';
+  }
+  function updateReadout(){
+    var f = Math.max(0, Math.min(MAX_F, Math.round(vid.currentTime * FPS)));
+    scrub.value = String(f);
+    var pad = f < 10 ? '0' + f : String(f);
+    readout.textContent = 'f' + pad + ' / 80 · ' + vid.currentTime.toFixed(2) + 's';
+    jumps.forEach(function(b){ b.classList.toggle('on', Number(b.dataset.frame) === f); });
+  }
+  vid.addEventListener('timeupdate', updateReadout);
+  vid.addEventListener('play', syncPlayLabel);
+  vid.addEventListener('pause', syncPlayLabel);
+
+  playBtn.addEventListener('click', function(){
+    if (vid.paused) vid.play(); else vid.pause();
+  });
+  replayBtn.addEventListener('click', function(){
+    vid.currentTime = 0; vid.play();
+  });
+  speedSel.addEventListener('change', function(){
+    vid.playbackRate = Number(speedSel.value) || 1;
+  });
+  scrub.addEventListener('input', function(){
+    vid.pause();
+    vid.currentTime = Number(scrub.value) / FPS;
+    updateReadout();
+  });
+  jumps.forEach(function(b){
+    b.addEventListener('click', function(){
+      vid.pause();
+      vid.currentTime = Number(b.dataset.frame) / FPS;
+      updateReadout();
+    });
+  });
+
+  // Switch 1x2 <-> 2x2 preserving exact currentTime, speed, and play/pause state
+  tabs.forEach(function(t){
+    t.addEventListener('click', function(){
+      var nextSrc = t.dataset.src;
+      if (vid.getAttribute('src') === nextSrc) return;
+      var savedT = vid.currentTime || 0;
+      var savedPaused = vid.paused;
+      var savedRate = vid.playbackRate || 1;
+      tabs.forEach(function(x){
+        var on = (x === t);
+        x.classList.toggle('on', on);
+        x.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      vid.removeAttribute('autoplay');
+      vid.setAttribute('src', nextSrc);
+      vid.load();
+      vid.addEventListener('loadedmetadata', function onMeta(){
+        vid.removeEventListener('loadedmetadata', onMeta);
+        vid.playbackRate = savedRate;
+        vid.currentTime = Math.min(savedT, Math.max(0, (vid.duration || 5.06) - 0.02));
+        if (savedPaused) {
+          vid.pause();
+        } else {
+          vid.play().catch(function(){});
+        }
+        updateReadout();
+        syncPlayLabel();
+      });
+    });
+  });
+
+  function toggleFullscreen(){
+    if (!document.fullscreenElement) {
+      stage.requestFullscreen && stage.requestFullscreen().catch(function(){});
+    } else {
+      document.exitFullscreen && document.exitFullscreen().catch(function(){});
+    }
+  }
+  fsBtn.addEventListener('click', toggleFullscreen);
+  document.getElementById('mastPresentBtn').addEventListener('click', function(){
+    stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(toggleFullscreen, 180);
+  });
+  document.getElementById('tocFsBtn').addEventListener('click', function(){
+    stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(toggleFullscreen, 180);
+  });
+
+  // 2b. Click-to-zoom figure lightbox
+  var lb = document.getElementById('lightbox');
+  var lbImg = lb && lb.querySelector('img');
+  var lbCap = lb && lb.querySelector('.lb-cap');
+  document.querySelectorAll('main figure.fig-card img').forEach(function(img){
+    img.addEventListener('click', function(){
+      if (!lb) return;
+      lbImg.src = img.currentSrc || img.src;
+      lbImg.alt = img.alt || '';
+      var fig = img.closest('figure');
+      var cap = fig && fig.querySelector('figcaption');
+      lbCap.innerHTML = cap ? cap.innerHTML : '';
+      lb.hidden = false;
+    });
+  });
+  if (lb) {
+    lb.addEventListener('click', function(){ lb.hidden = true; });
+  }
+
+  document.addEventListener('keydown', function(ev){
+    if (ev.key === 'Escape' && lb && !lb.hidden) { lb.hidden = true; return; }
+    var tag = (ev.target && ev.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (ev.code === 'Space') {
+      ev.preventDefault();
+      if (vid.paused) vid.play(); else vid.pause();
+    } else if (ev.key === 'ArrowLeft') {
+      ev.preventDefault(); vid.pause(); vid.currentTime = Math.max(0, vid.currentTime - 1 / FPS); updateReadout();
+    } else if (ev.key === 'ArrowRight') {
+      ev.preventDefault(); vid.pause(); vid.currentTime = Math.min(MAX_F / FPS, vid.currentTime + 1 / FPS); updateReadout();
+    } else if (ev.key === 'f' || ev.key === 'F') {
+      toggleFullscreen();
+    }
+  });
+
+  // 3. Reading progress bar & sticky TOC highlight
+  var bar = document.getElementById('progressBar');
+  var tocLinks = Array.prototype.slice.call(document.querySelectorAll('aside nav#toc a[href^="#"]'));
+  var secs = tocLinks.map(function(a){ return document.querySelector(a.getAttribute('href')); }).filter(Boolean);
+  function onScroll(){
+    var st = window.scrollY;
+    var dh = document.documentElement.scrollHeight - window.innerHeight;
+    bar.style.transform = 'scaleX(' + (dh > 0 ? Math.min(1, Math.max(0, st / dh)) : 0) + ')';
+    var y = st + 130;
+    var active = tocLinks[0];
+    for (var i = 0; i < secs.length; i++) {
+      if (secs[i].offsetTop <= y) active = tocLinks[i];
+    }
+    tocLinks.forEach(function(a){ a.classList.toggle('active', a === active); });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+  syncPlayLabel();
+})();
+</script>
+</body>
+</html>
