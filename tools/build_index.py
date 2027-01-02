@@ -96,8 +96,8 @@ BLOGS = [
          tags="SSL · Consistency · REPA · RAE · JiT · V-JEPA2 · Looped-DiT", tags_en="SSL · Consistency · REPA · RAE · JiT · V-JEPA2 · Looped-DiT", file="blogs/diffusion_representation_manifold.html", bilingual=True),
     dict(cn="EditLoop-DiT — 免训练修复视频 DiT 刚体撕裂（Model Edit × Model Loop）",
          en="EditLoop-DiT — Training-Free Video DiT Rigidity via Model Edit × Model Loop",
-         tags="Wan2.1-T2V-14B · 闭式低秩 attn1 编辑 (0 FFN) · RK2+XSA 局部循环 (+0 去噪步) · 40 层 Jacobian 图谱 · 81f 交互消融",
-         tags_en="Wan2.1-T2V-14B · closed-form low-rank attn1 edit (0 FFN) · paired RK2+XSA loop (+0 steps) · 40-layer Jacobian atlas · 81f video ablation",
+         tags="39s 1080p 追踪拆解视频 · Wan2.1-T2V-14B · 闭式低秩 attn1 编辑 (0 FFN) · RK2+XSA 局部循环 (+0 去噪步) · 81f 交互消融",
+         tags_en="39s 1080p tracked explainer · Wan2.1-T2V-14B · closed-form low-rank attn1 edit (0 FFN) · paired RK2+XSA loop (+0 steps) · 81f ablation",
          file="blogs/editloop_dit.html", bilingual=True),
 ]
 
